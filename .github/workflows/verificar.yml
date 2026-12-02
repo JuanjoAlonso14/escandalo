@@ -17,3 +17,4 @@ jobs:
         with:
           node-version: 20
       - run: node scripts/verificar.js
+      - run: node scripts/probar-voz.js
