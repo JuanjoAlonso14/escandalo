@@ -5,7 +5,7 @@
   if (!raiz) return;
 
   const esc = (s) => (typeof escHtml === "function" ? escHtml(s) : String(s ?? ""));
-  const FASES = ["Grupos", "Pre-cuartos", "Cuartos", "Semifinal", "Final"];
+  const FASES = ["Grupos", "Pre-cuartos", "Cuartos", "Semifinal", "Tercer y cuarto puesto", "Final", "Ronda de perdedores"];
   const TIPOS = [
     ["gol", "Gol"],
     ["asistencia", "Asistencia"],
