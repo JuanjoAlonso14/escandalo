@@ -26,6 +26,7 @@
   let reloj = null;
   let seq = 0;
   let ocupado = false;
+  let puntoAbierto = null;
 
   const burger = document.querySelector("#burger"), menu = document.querySelector("#menu");
   if (burger && menu) {
@@ -339,6 +340,7 @@
     const ultimo = [...puntos].reverse().find((p) => p.resultado);
     const sugerida = new Set((ultimo?.track_linea || []).map((l) => l.jugador_id).slice(0, 7));
     if (!abierto || (cambio && cambio.puntoId !== abierto.id)) cambio = null;
+    if (!abierto) puntoAbierto = null;
     const ladoSugerido = ultimo ? (ultimo.resultado === "favor" ? "defensa" : "ataque") : "ataque";
     if (!partido.inicio_en && puntos.length) {
       partido.inicio_en = puntos.map((p) => p.iniciado_en).sort()[0];
@@ -442,6 +444,13 @@
     const sale = enCambio && cambio.sale ? (nombres.get(cambio.sale) || { nombre: "Jugador" }) : null;
     const enLinea = new Set(linea.map((l) => l.jugador_id));
     const banca = (roster || []).map((x) => x.jugadores).filter((j) => j && !enLinea.has(j.id));
+    puntoAbierto = {
+      id: punto.id, nro: punto.nro, inicio: punto.iniciado_en,
+      linea: linea.map((l) => {
+        const j = nombres.get(l.jugador_id) || { nombre: "Jugador" };
+        return { id: l.jugador_id, nombre: j.nombre, apodo: corto(j), numero: j.numero };
+      }),
+    };
     const ayuda = enCambio
       ? (sale ? `Tocá a quién entra por ${esc(corto(sale))}.` : "Tocá a quién sale.")
       : !eligiendo
@@ -489,6 +498,7 @@
       <div class="trk-botones">
         <button class="btn ghost" type="button" data-acc="deshacer" data-punto="${punto.id}" ${(eventos.length || (eligiendo && esperando.paso === "punto-cagada")) && !enCambio ? "" : "disabled"}>Deshacer</button>
         <button class="btn ghost" type="button" data-acc="${enCambio ? "cancelar-cambio" : "cambio"}" data-punto="${punto.id}">${enCambio ? "Cancelar cambio" : "Cambiar jugador"}</button>
+        ${typeof Voz !== "undefined" && !enCambio && !eligiendo ? `<button class="btn trk-relatar" type="button" data-acc="relatar">${ico("micro")} Relatar con voz</button>` : ""}
       </div>
       <div class="trk-cerrar">
         <button class="favor" type="button" data-acc="cerrar" data-punto="${punto.id}" data-resultado="favor" data-inicio="${esc(punto.iniciado_en)}">Punto de Escándalo</button>
@@ -691,6 +701,203 @@
     });
   }
 
+  // Relato por voz: se va diciendo quién tiene el disco, se revisa el resumen y recién ahí se guarda en el punto.
+  const TIPOS_JUGADA = [["pase", "Pase"], ["caido", "Pase caído"], ["errado", "Pase errado"], ["defensa", "Defensa"], ["gol", "Gol"]];
+  const CAMPOS_JUGADA = { pase: ["Tiró", "Recibió"], caido: ["Tiró", "Se le cayó"], errado: ["Tiró", null], defensa: ["Defendió", null], gol: ["Asistencia", "Gol"] };
+  function relatoPunto() {
+    if (!puntoAbierto || typeof Voz === "undefined") return;
+    const punto = puntoAbierto;
+    const linea = punto.linea;
+    const apodoDe = (id) => linea.find((j) => j.id === id)?.apodo || "?";
+    const est = { paso: "relato", texto: "", leido: null, escucha: null, jugadas: [], resultado: null, cagada: null, dudas: [], finSeg: null, error: "", guardadas: false };
+    const segAhora = () => Math.max(0, Math.round((Date.now() - new Date(punto.inicio).getTime()) / 1000));
+    document.querySelector(".trk-voz")?.remove();
+    const m = document.createElement("div");
+    m.className = "quiz-modal open trk-voz";
+    document.body.appendChild(m);
+
+    const parar = () => {
+      if (!est.escucha) return;
+      est.escucha.parar(); est.escucha = null; est.finSeg = segAhora();
+    };
+    const cerrar = () => { parar(); m.remove(); };
+    const enVivo = () => {
+      const r = Voz.interpretar(est.texto, linea);
+      const u = r.jugadas[r.jugadas.length - 1];
+      const etq = u ? (TIPOS_JUGADA.find(([id]) => id === u.tipo) || [])[1] : "";
+      const ultima = u ? ` · Última: ${etq} ${[u.de, u.a].filter((x) => x != null).map(apodoDe).join(" → ")}` : "";
+      return `${r.jugadas.length} ${r.jugadas.length === 1 ? "jugada entendida" : "jugadas entendidas"}${ultima}`;
+    };
+    const opciones = (elegido, vacio) => `<option value="">${vacio}</option>` +
+      linea.map((j) => `<option value="${j.id}"${elegido === j.id ? " selected" : ""}>${esc(j.apodo)}</option>`).join("");
+
+    function pintar() {
+      const cab = `<div class="quiz-top"><span>Relato del punto ${punto.nro}</span><button class="quiz-x" type="button" data-cerrar aria-label="Cerrar">${ico("cerrar")}</button></div>`;
+      if (est.paso === "relato") {
+        m.innerHTML = `
+          <div class="quiz-caja">
+            ${cab}
+            <p class="trk-ayuda">Decí quién tiene el disco, en orden: <b>“${esc(linea.slice(0, 3).map((j) => j.apodo).join(", "))}, gol”</b>. También entiende “se le cayó a…”, “errado”, “defensa de…” y “punto del rival, la cagó…”.</p>
+            <div class="voz-linea">${linea.map((j) => `<span>${esc(j.apodo)}${j.numero != null ? ` <small>#${j.numero}</small>` : ""}</span>`).join("")}</div>
+            ${Voz.soportado
+              ? `<button class="voz-mic${est.escucha ? " on" : ""}" type="button" data-mic>${ico("micro")}<span>${est.escucha ? "Escuchando… tocá para pausar" : est.texto ? "Seguir relatando" : "Empezar a relatar"}</span></button>`
+              : `<p class="voz-error">Este navegador no reconoce la voz. Podés escribir el relato acá abajo, o dictarlo con el micrófono del teclado.</p>`}
+            <p class="voz-vivo" data-vivo>${est.texto ? esc(enVivo()) : ""}</p>
+            <textarea class="voz-texto" data-texto placeholder="Acá va apareciendo lo que se entiende. Lo podés corregir a mano.">${esc(est.texto)}</textarea>
+            ${est.error ? `<p class="voz-error">${esc(est.error)}</p>` : ""}
+            <div class="adm-botones">
+              <button type="button" class="btn ghost" data-cerrar>Cancelar</button>
+              <button type="button" class="btn" data-resumen>Ver resumen</button>
+            </div>
+          </div>`;
+        return;
+      }
+      const fila = (j, i) => {
+        const [de, a] = CAMPOS_JUGADA[j.tipo];
+        return `<div class="voz-fila" data-i="${i}">
+          <label><small>${i + 1}</small><select data-campo="tipo">${TIPOS_JUGADA.map(([id, etq]) => `<option value="${id}"${j.tipo === id ? " selected" : ""}>${etq}</option>`).join("")}</select></label>
+          <label><small>${de}</small><select data-campo="de"${j.de == null && j.tipo !== "caido" ? ' class="falta"' : ""}>${opciones(j.de, j.tipo === "caido" ? "No sé" : "Elegí…")}</select></label>
+          ${a ? `<label><small>${a}</small><select data-campo="a"${j.a == null ? ' class="falta"' : ""}>${opciones(j.a, "Elegí…")}</select></label>` : "<span></span>"}
+          <button type="button" class="voz-x" data-quitar aria-label="Quitar jugada" title="Quitar">${ico("basura")}</button>
+        </div>`;
+      };
+      const res = (valor, etq, cls) => `<button type="button" class="${cls}${est.resultado === valor ? " on" : ""}" data-res="${valor || ""}">${etq}</button>`;
+      m.innerHTML = `
+        <div class="quiz-caja">
+          ${cab}
+          <p class="trk-ayuda">Revisá lo que entendí. Podés corregir, quitar o agregar jugadas. No se guarda nada hasta que confirmes.</p>
+          ${est.dudas.length ? `<p class="voz-dudas">No entendí: ${est.dudas.map((d) => `<span>${esc(d)}</span>`).join(" ")}</p>` : ""}
+          <div class="voz-lista">${est.jugadas.length ? est.jugadas.map(fila).join("") : `<p class="trk-ayuda">No hay jugadas en el relato.</p>`}</div>
+          <button type="button" class="btn ghost voz-mas" data-agregar>${ico("mas")} Agregar jugada</button>
+          <p class="voz-titulo">¿Cómo terminó?</p>
+          <div class="voz-res">
+            ${res(null, "Sigue el punto", "")}
+            ${res("favor", "Punto de Escándalo", "favor")}
+            ${res("contra", "Punto del rival", "contra")}
+          </div>
+          ${est.resultado === "contra" ? `<label class="voz-cagada"><small>¿Quién la cagó en defensa?</small><select data-cagada>${opciones(est.cagada, "Nadie")}</select></label>` : ""}
+          ${est.error ? `<p class="voz-error">${esc(est.error)}</p>` : ""}
+          <div class="adm-botones">
+            <button type="button" class="btn ghost" data-volver>Volver al relato</button>
+            <button type="button" class="btn" data-guardar>${est.resultado ? "Guardar y cerrar el punto" : "Guardar jugadas"}</button>
+          </div>
+        </div>`;
+    }
+
+    function validar() {
+      for (const [i, j] of est.jugadas.entries()) {
+        const [, a] = CAMPOS_JUGADA[j.tipo];
+        if (a && j.a == null) return `Jugada ${i + 1}: falta elegir un jugador.`;
+        if (j.de == null && j.tipo !== "caido" && j.tipo !== "gol") return `Jugada ${i + 1}: falta elegir un jugador.`;
+        if (j.tipo === "pase" && j.de === j.a) return `Jugada ${i + 1}: el pase no puede ser a la misma persona.`;
+      }
+      const goles = est.jugadas.filter((j) => j.tipo === "gol");
+      if (goles.length > 1) return "Solo puede haber un gol por punto.";
+      if (goles.length && est.resultado !== "favor") return "Hay un gol cargado: marcá Punto de Escándalo, o quitá el gol.";
+      if (est.resultado === "favor" && !goles.length) return "Para cerrar el punto a favor falta la jugada del gol.";
+      if (est.resultado === "favor" && goles[0].de == null) return "Elegí quién dio la asistencia del gol. Puede ser la misma persona.";
+      if (!est.jugadas.length && !est.resultado) return "No hay nada para guardar.";
+      return "";
+    }
+
+    async function guardar(boton) {
+      est.error = validar();
+      if (est.error) { pintar(); return; }
+      const filas = Voz.aEventos(est.jugadas).map((e) => ({ punto_id: punto.id, ...e }));
+      if (est.resultado === "contra" && est.cagada != null) filas.push({ punto_id: punto.id, jugador_id: est.cagada, tipo: "cagada" });
+      ocupado = true; boton.disabled = true;
+      try {
+        if (filas.length && !est.guardadas) {
+          await api("track_eventos", { method: "POST", body: JSON.stringify(filas) });
+          est.guardadas = true;      // si falla el cierre del punto, al reintentar no se duplican
+        }
+        if (est.resultado) {
+          await api(`track_puntos?id=eq.${punto.id}`, {
+            method: "PATCH",
+            body: JSON.stringify({ resultado: est.resultado, duracion_seg: est.finSeg ?? segAhora(), cerrado_en: new Date().toISOString() }),
+          });
+        }
+        esperando = null; cambio = null; modo = "pase_completado";
+        cerrar();
+        aviso(est.resultado ? "Punto guardado." : "Jugadas guardadas.");
+        await entrar();
+      } catch (err) {
+        if (err.message === "sesión") return;
+        est.error = err.message || "No se pudo guardar.";
+        pintar();
+      } finally {
+        ocupado = false;
+      }
+    }
+
+    m.addEventListener("input", (ev) => {
+      if (!ev.target.matches("[data-texto]")) return;
+      est.texto = ev.target.value;
+      const vivo = m.querySelector("[data-vivo]");
+      if (vivo) vivo.textContent = est.texto.trim() ? enVivo() : "";
+    });
+    m.addEventListener("change", (ev) => {
+      const el = ev.target;
+      if (el.matches("[data-cagada]")) { est.cagada = el.value ? +el.value : null; return; }
+      const filaEl = el.closest(".voz-fila");
+      if (!filaEl || !el.dataset.campo) return;
+      const j = est.jugadas[+filaEl.dataset.i];
+      if (el.dataset.campo === "tipo") {
+        j.tipo = el.value;
+        if (!CAMPOS_JUGADA[j.tipo][1]) { if (j.de == null) j.de = j.a; j.a = null; }
+      } else j[el.dataset.campo] = el.value ? +el.value : null;
+      est.error = "";
+      pintar();
+    });
+    m.addEventListener("click", (ev) => {
+      const en = (sel) => ev.target.closest(sel);
+      if (ocupado) return;
+      if (en("[data-cerrar]")) { cerrar(); return; }
+      if (en("[data-mic]")) {
+        est.error = "";
+        if (est.escucha) { parar(); pintar(); return; }
+        est.escucha = Voz.escuchar({
+          linea,
+          alTexto: (final, provisorio) => {
+            if (final) est.texto = `${est.texto.trim()} ${final}`.trim();
+            const caja = m.querySelector("[data-texto]"), vivo = m.querySelector("[data-vivo]");
+            if (caja && final) { caja.value = est.texto; caja.scrollTop = caja.scrollHeight; }
+            if (vivo) vivo.textContent = provisorio ? `… ${provisorio}` : est.texto ? enVivo() : "";
+          },
+          alError: (texto) => { est.escucha = null; est.error = texto; if (est.paso === "relato") pintar(); },
+          alEstado: (prendido) => { if (!prendido && est.escucha) { est.escucha = null; if (est.paso === "relato") pintar(); } },
+        });
+        pintar();
+        return;
+      }
+      if (en("[data-resumen]")) {
+        parar();
+        if (est.finSeg == null) est.finSeg = segAhora();
+        if (est.leido !== est.texto) {
+          const r = Voz.interpretar(est.texto, linea);
+          Object.assign(est, { jugadas: r.jugadas, resultado: r.resultado, cagada: r.cagada, dudas: r.dudas, leido: est.texto });
+        }
+        est.paso = "resumen"; est.error = "";
+        pintar();
+        return;
+      }
+      if (en("[data-volver]")) { est.paso = "relato"; est.error = ""; pintar(); return; }
+      if (en("[data-agregar]")) { est.jugadas.push({ tipo: "pase", de: null, a: null }); est.error = ""; pintar(); return; }
+      if (en("[data-quitar]")) { est.jugadas.splice(+en(".voz-fila").dataset.i, 1); est.error = ""; pintar(); return; }
+      const res = en("[data-res]");
+      if (res) {
+        est.resultado = res.dataset.res || null;
+        if (est.resultado !== "contra") est.cagada = null;
+        est.error = "";
+        pintar();
+        return;
+      }
+      const g = en("[data-guardar]");
+      if (g && !g.disabled) guardar(g);
+    });
+    pintar();
+  }
+
   function mostrarGlobo(el) {
     if (!el?.dataset.info) return;
     if (!globo) {
@@ -721,6 +928,7 @@
     if (!b || b.disabled || ocupado) return;
     const acc = b.dataset.acc;
     if (acc === "jugador") { detalleJugador(+b.dataset.jugador); return; }
+    if (acc === "relatar") { relatoPunto(); return; }
     if (acc === "lado") {
       raiz.querySelectorAll(".trk-lado").forEach((x) => x.classList.toggle("on", x === b));
       return;
