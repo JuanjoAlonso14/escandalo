@@ -19,7 +19,7 @@ const TEAM = {
 // Fecha en formato AÑO-MES-DIA HORA:MIN. La cuenta regresiva usa el primer partido futuro.
 // Para un torneo sin rival/horario definido usá "fechas" (texto libre) en vez de rival.
 const PARTIDOS = [
-  { fecha: "2026-12-04 00:00", torneo: "Copa Oriental 2026", lugar: "Punta del Este, Maldonado", fechas: "4, 5 y 6 de diciembre" },
+  { fecha: "2027-03-26 00:00", torneo: "Ciudad de la Furia", lugar: "Argentina", fechas: "26, 27 y 28 de marzo" },
 ];
 
 // Texto de la página Historia (historia.html). Cada elemento es un párrafo.
@@ -27,7 +27,7 @@ const PARTIDOS = [
 const HISTORIA = [
   "Escándalo nació de las ganas de tener un grupo de amigos que la pase bien jugando al ultimate frisbee.",
   "Nuestro nombre y nuestra bomba lo dicen todo: jugamos con intensidad, con energía y con ganas de hacer ruido en cada punto, pero siempre desde el respeto. En el Ultimate no hay árbitros; nos regimos por el espiritu de juego, y eso es lo que queremos que nos represente adentro y afuera de la cancha.",
-  "En septiembre de 2026 jugamos nuestro primer torneo oficial, la Copa Primavera en Florida. Ganamos los cinco partidos y nos quedamos con el campeonato 🏆. Fue el primer gran paso de un equipo que recién empieza y que ya mira a la Copa Oriental, en diciembre, en Punta del Este.",
+  "En septiembre de 2026 jugamos nuestro primer torneo oficial, la Copa Primavera en Florida. Ganamos los cinco partidos y nos quedamos con el campeonato 🏆. En diciembre fuimos a la Copa Oriental en Punta del Este: ganamos cinco partidos seguidos, llegamos a la final y la perdimos 15 a 14 contra Flama. Subcampeones en nuestro segundo torneo, y ahora vamos por la Ciudad de la Furia en marzo.",
   "Entrenamos tres veces por semana y la puerta está abierta: no hace falta tener experiencia. Si querés sumarte, escribinos y te prestamos un disco.",
 ];
 
@@ -42,7 +42,7 @@ const HITOS = [
 // Agregá acá los demás torneos del año (desde/hasta en formato AÑO-MES-DIA).
 const TORNEOS = [
   { id: "primavera", nombre: "Copa Primavera", hito: "Nuestro primer torneo oficial.", desde: "2026-09-26", hasta: "2026-09-27", lugar: "Florida", logro: "🏆 Campeones" },
-  { id: "oriental-2026", nombre: "Copa Oriental 2026 · 11.ª edición", desde: "2026-12-04", hasta: "2026-12-06", lugar: "Punta del Este, Maldonado" },
+  { id: "oriental-2026", nombre: "Copa Oriental 2026 · 11.ª edición", desde: "2026-12-04", hasta: "2026-12-06", lugar: "Punta del Este, Maldonado", logro: "🏆 Subcampeones" },
   { id: "ciudad-de-la-furia-2027", nombre: "Ciudad de la Furia · Torneo de Ultimate Mixto", desde: "2027-03-26", hasta: "2027-03-28", lugar: "Argentina" },
 ];
 
@@ -53,6 +53,12 @@ const RESULTADOS = [
   { fecha: "2026-09-26", rival: "Mean Machine", nuestros: 15, suyos: 5, torneo: "Copa Primavera · Fase de grupos" },
   { fecha: "2026-09-27", rival: "Flama", nuestros: 15, suyos: 9, torneo: "Copa Primavera · Semifinal" },
   { fecha: "2026-09-27", rival: "Tordos", nuestros: 15, suyos: 6, torneo: "Copa Primavera · Final" },
+  { fecha: "2026-12-04", rival: "Embassy", nuestros: 15, suyos: 13, torneo: "Copa Oriental 2026 · Fase de grupos" },
+  { fecha: "2026-12-04", rival: "Mean Machine", nuestros: 15, suyos: 9, torneo: "Copa Oriental 2026 · Fase de grupos" },
+  { fecha: "2026-12-05", rival: "La Fábrica", nuestros: 13, suyos: 12, torneo: "Copa Oriental 2026 · Pre-cuartos" },
+  { fecha: "2026-12-05", rival: "Fénix", nuestros: 14, suyos: 10, torneo: "Copa Oriental 2026 · Pre-cuartos" },
+  { fecha: "2026-12-06", rival: "Malón", nuestros: 15, suyos: 11, torneo: "Copa Oriental 2026 · Semifinal" },
+  { fecha: "2026-12-06", rival: "Flama", nuestros: 14, suyos: 15, torneo: "Copa Oriental 2026 · Final" },
 ];
 
 // numero, nacionalidad y dato (algo gracioso) se muestran al dar vuelta la carta.

@@ -47,7 +47,7 @@ if (partidos.length) {
     if (!g) fases.push((g = { nombre: f, partidos: [] }));
     g.partidos.push(r);
   }
-  html += `<h2 class="grupo-ult">${jugado && torneo.logro ? "El camino al título" : "Partidos"}</h2>
+  html += `<h2 class="grupo-ult">${jugado && torneo.logro ? (gano(partidos[partidos.length - 1]) ? "El camino al título" : "El camino a la final") : "Partidos"}</h2>
   <div class="t-fases">${fases.map((f, i) => `
     <div class="t-fase${i === fases.length - 1 && torneo.logro ? " final" : ""}">
       <h3>${escHtml(f.nombre)}</h3>
