@@ -165,6 +165,51 @@ h3{font-size:1.5rem;text-transform:uppercase;margin-bottom:16px;color:var(--b)}
   50%{box-shadow:0 0 26px #ffb81c77,0 0 48px #b44cff55;filter:brightness(1.12)}
 }
 @media (prefers-reduced-motion:reduce){.pcard.mia::before{animation:none}}
+/* Cumpleaños: aro de colores que gira, papelitos alrededor y cartel en la foto */
+@property --cumple-ang{syntax:"<angle>";inherits:false;initial-value:0deg}
+.pcard.cumple{z-index:2}
+.pcard.cumple .pcard-in{z-index:1}
+.cumple-aro{position:absolute;inset:-6px;border-radius:calc(var(--r) + 6px);z-index:0;pointer-events:none;
+  background:conic-gradient(from var(--cumple-ang),#b44cff,#ff4c9b,#ffb81c,#ffd36b,#4cd6ff,#b44cff);
+  animation:cumple-gira 3s linear infinite,cumple-brillo 1.6s ease-in-out infinite}
+.cumple-aro::after{content:"";position:absolute;inset:6px;border-radius:var(--r);background:var(--bg)}   /* el dorso es semitransparente */
+@keyframes cumple-gira{to{--cumple-ang:360deg}}
+@keyframes cumple-brillo{0%,100%{box-shadow:0 0 18px #ff4c9b66,0 0 40px #b44cff44}50%{box-shadow:0 0 30px #ffb81c99,0 0 64px #b44cff77}}
+.cumple-deco{position:absolute;inset:-6px;z-index:2;pointer-events:none}
+.cumple-deco i{position:absolute;left:var(--x);top:var(--y);width:7px;height:11px;margin:-5px 0 0 -3px;border-radius:2px;background:var(--c);
+  box-shadow:0 0 6px var(--c);animation:cumple-papel 2.4s ease-in-out var(--d) infinite}
+.cumple-deco i.redondo{width:8px;height:8px;border-radius:50%}
+@keyframes cumple-papel{
+  0%,100%{transform:translate(0,0) rotate(0) scale(1);opacity:.95}
+  50%{transform:translate(3px,-9px) rotate(160deg) scale(1.25);opacity:1}
+  75%{opacity:.55}
+}
+.cumple-cartel{position:absolute;top:12px;left:50%;translate:-50% 0;z-index:2;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;
+  padding:6px 14px;border-radius:99px;background:linear-gradient(90deg,#b44cff,#ff4c9b,#ffb81c);color:#fff;font-weight:800;font-size:.82rem;
+  letter-spacing:.02em;box-shadow:0 6px 18px #000a;animation:cumple-salta 1.8s ease-in-out infinite}
+@keyframes cumple-salta{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){.cumple-aro,.cumple-deco i,.cumple-cartel{animation:none}}
+
+/* Cumpleaños del que entra: papelitos en toda la pantalla y saludo */
+.cumple-capa{position:fixed;inset:0;z-index:300;display:grid;place-items:center;padding:16px;background:#0b0b10c4;backdrop-filter:blur(6px);
+  -webkit-backdrop-filter:blur(6px);opacity:0;transition:opacity .35s}
+.cumple-capa.ver{opacity:1}
+.cumple-papelitos{position:absolute;inset:0;width:100%;height:100%}
+.cumple-tarjeta{position:relative;z-index:1;width:min(380px,100%);padding:28px 24px 26px;border-radius:22px;text-align:center;
+  background:linear-gradient(#1d1d2b,#15151f) padding-box,conic-gradient(from 210deg,#ffb81c,#ff4c9b,#b44cff,#4cd6ff,#ffb81c) border-box;
+  border:2px solid transparent;box-shadow:0 0 40px #b44cff55,0 20px 60px #000c;transform:scale(.85) translateY(20px);
+  transition:transform .55s cubic-bezier(.3,1.5,.5,1)}
+.cumple-capa.ver .cumple-tarjeta{transform:none}
+.cumple-foto{display:block;width:130px;aspect-ratio:9/16;object-fit:cover;margin:-70px auto 14px;border-radius:14px;
+  box-shadow:0 0 0 3px #ffb81c,0 0 30px #ffb81c88;rotate:-4deg;animation:cumple-salta 2s ease-in-out infinite}
+.cumple-torta{display:grid;place-items:center;width:84px;height:84px;margin:0 auto 12px;border-radius:50%;color:#fff;
+  background:linear-gradient(135deg,#b44cff,#ff4c9b,#ffb81c);box-shadow:0 0 30px #ff4c9b77}
+.cumple-torta .ico{width:44px;height:44px;stroke-width:1.6}
+.cumple-chico{margin:0;color:var(--b);text-transform:uppercase;letter-spacing:.16em;font-size:.75rem;font-weight:700}
+.cumple-tarjeta h2{margin:6px 0 10px;font-family:Anton,sans-serif;font-weight:400;font-size:clamp(1.9rem,7vw,2.4rem);line-height:1.05;
+  background:linear-gradient(90deg,#ffd36b,#ff4c9b,#b44cff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.cumple-tarjeta p:not(.cumple-chico){margin:0 0 20px;color:var(--mute);line-height:1.5}
+@media (prefers-reduced-motion:reduce){.cumple-foto{animation:none}.cumple-tarjeta{transition:none}}
 .frente img{width:100%;height:100%;object-fit:cover;transition:.5s}
 .pcard:hover .frente img{transform:scale(1.06)}
 .pcard-giro{position:absolute;right:10px;bottom:10px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#000b;border:1px solid #ffffff33;color:#fff;font-size:1rem;transition:transform .4s}
@@ -583,7 +628,8 @@ footer small{color:var(--mute)}
   .recursos{grid-template-columns:1fr}
   .recurso{grid-template-columns:100px 1fr;gap:14px}
   .scroll{display:none}
-  .players{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:14px;margin-inline:-5vw;padding:0 5vw 14px;scrollbar-width:none}
+  .players{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;gap:14px;margin-inline:-5vw;padding:0 5vw 14px;scrollbar-width:none}
+  .players:has(.cumple){padding-top:12px}   /* lugar para el aro de cumpleaños, que el carrusel recortaría */
   .players::-webkit-scrollbar{display:none}
   .players .pcard{flex:0 0 68%;scroll-snap-align:center}
   .burger{display:block;z-index:60}

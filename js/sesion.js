@@ -52,6 +52,98 @@
 
   window.Sesion = { actual: leer, token, rol, cerrar, headers: async () => ({ apikey: SUPABASE.key, Authorization: `Bearer ${await token()}`, "Content-Type": "application/json" }) };
 
+  // Cumpleaños de hoy: la base solo devuelve los slugs de quienes cumplen (nunca la fecha).
+  // Una sola consulta por página; la usan el roster (main.js) y la celebración al entrar.
+  let pedidoCumples = null;
+  window.cumplesHoy = () => pedidoCumples || (pedidoCumples = !hay ? Promise.resolve([]) :
+    fetch(`${SUPABASE.url}/rest/v1/rpc/cumples_hoy`, {
+      method: "POST", headers: { apikey: SUPABASE.key, Authorization: `Bearer ${SUPABASE.key}`, "Content-Type": "application/json" },
+      body: "{}", signal: AbortSignal.timeout(5000) })
+      .then((r) => (r.ok ? r.json() : [])).then((l) => (Array.isArray(l) ? l : [])).catch(() => []));
+
+  // Si el que entra cumple años: papelitos y saludo, una vez por día en cada dispositivo
+  (async () => {
+    const s = leer();
+    if (!hay || !s || !s.jugador) return;
+    const d = new Date(), hoy = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+    const CLAVE_VISTO = "escandalo-cumple-visto";
+    try { if (localStorage.getItem(CLAVE_VISTO) === `${s.jugador}|${hoy}`) return; } catch (e) {}
+    if (!(await window.cumplesHoy()).includes(s.jugador)) return;
+    try { localStorage.setItem(CLAVE_VISTO, `${s.jugador}|${hoy}`); } catch (e) {}
+    if (document.readyState === "loading") await new Promise((ok) => document.addEventListener("DOMContentLoaded", ok, { once: true }));
+    festejarCumple(s);
+  })();
+
+  function festejarCumple(s) {
+    const esc = (x) => String(x ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    const j = typeof JUGADORES !== "undefined" ? JUGADORES.find((x) => (x.slug || (x.foto || "").replace(/\.[a-z0-9]+$/i, "")) === s.jugador) : null;
+    const nombre = (j && j.apodo) || String(s.nombre || "").trim().split(/\s+/)[0] || "crack";
+    const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const capa = document.createElement("div");
+    capa.className = "cumple-capa";
+    capa.setAttribute("role", "dialog");
+    capa.setAttribute("aria-modal", "true");
+    capa.setAttribute("aria-labelledby", "cumple-titulo");
+    capa.innerHTML = `
+      <canvas class="cumple-papelitos" aria-hidden="true"></canvas>
+      <div class="cumple-tarjeta">
+        ${j && j.foto ? `<img class="cumple-foto" src="/assets/jugadores/${esc(j.foto)}" alt="">` : `<div class="cumple-torta" aria-hidden="true">${typeof ico === "function" ? ico("torta") : ""}</div>`}
+        <p class="cumple-chico">Hoy es tu día</p>
+        <h2 id="cumple-titulo">¡Feliz cumple, ${esc(nombre)}!</h2>
+        <p>Todo Escándalo te desea un año lleno de goles, layouts y buenos puntos.</p>
+        <button class="btn cumple-ok" type="button">¡Gracias!</button>
+      </div>`;
+    document.body.appendChild(capa);
+    requestAnimationFrame(() => capa.classList.add("ver"));
+    const boton = capa.querySelector(".cumple-ok");
+    boton.focus({ preventScroll: true });
+
+    // Papelitos: caen desde arriba durante unos segundos
+    const lienzo = capa.querySelector("canvas"), ctx = lienzo.getContext("2d");
+    const colores = ["#b44cff", "#ffb81c", "#ff7a1c", "#ffd36b", "#4cd6ff", "#ff4c9b", "#ffffff"];
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const medir = () => { lienzo.width = innerWidth * dpr; lienzo.height = innerHeight * dpr; };
+    medir(); addEventListener("resize", medir);
+    const piezas = Array.from({ length: quieto ? 0 : Math.min(180, Math.round(innerWidth / 6)) }, (_, i) => ({
+      x: Math.random() * innerWidth, y: -20 - Math.random() * innerHeight * (i < 60 ? 0.3 : 1.2),
+      w: 6 + Math.random() * 6, h: 9 + Math.random() * 8, vy: 2 + Math.random() * 3, vx: -1 + Math.random() * 2,
+      giro: Math.random() * 6.28, vg: -0.15 + Math.random() * 0.3, onda: Math.random() * 6.28, color: colores[i % colores.length],
+    }));
+    const inicio = performance.now();
+    let corriendo = piezas.length > 0;
+    const paso = (t) => {
+      if (!corriendo) return;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, innerWidth, innerHeight);
+      const sigue = t - inicio < 6000;          // a los 6 s dejan de aparecer nuevos
+      let vivos = 0;
+      for (const p of piezas) {
+        p.y += p.vy; p.x += p.vx + Math.sin((p.onda += 0.05)) * 0.8; p.giro += p.vg;
+        if (p.y > innerHeight + 20 && sigue) { p.y = -20; p.x = Math.random() * innerWidth; }
+        if (p.y <= innerHeight + 20) vivos++;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.giro);
+        ctx.scale(1, Math.cos(p.onda * 2));       // efecto de papel que da vueltas
+        ctx.fillStyle = p.color; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        ctx.restore();
+      }
+      if (vivos) requestAnimationFrame(paso); else corriendo = false;
+    };
+    if (corriendo) requestAnimationFrame(paso);
+
+    const cerrarFesta = () => {
+      corriendo = false;
+      removeEventListener("resize", medir);
+      document.removeEventListener("keydown", tecla);
+      capa.classList.remove("ver");
+      setTimeout(() => capa.remove(), 350);
+    };
+    const tecla = (e) => { if (e.key === "Escape") cerrarFesta(); };
+    boton.addEventListener("click", cerrarFesta);
+    capa.addEventListener("click", (e) => { if (e.target === capa || e.target === lienzo) cerrarFesta(); });
+    document.addEventListener("keydown", tecla);
+  }
+
   const nav = document.querySelector("header.nav");
   const brand = nav && nav.querySelector(".brand");
   const menuSitio = nav && nav.querySelector("#menu");
