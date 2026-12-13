@@ -172,6 +172,24 @@ $("#players").innerHTML = mezclados.map((j) => {
     </div>
   </article>`;
 }).join("");
+// Cumpleaños: la carta de quien cumple hoy se festeja (la base solo dice quién, nunca la fecha)
+if (typeof window.cumplesHoy === "function") window.cumplesHoy().then((slugs) => {
+  for (const slug of slugs) {
+    const carta = [...document.querySelectorAll("#players .pcard")].find((c) => c.dataset.slug === slug);
+    if (!carta) continue;
+    carta.classList.add("cumple");
+    carta.setAttribute("aria-label", carta.getAttribute("aria-label").replace(":", ", hoy cumple años:"));
+    // Papelitos repartidos por el borde de la carta (arriba, derecha, abajo, izquierda)
+    const colores = ["#b44cff", "#ffb81c", "#ff7a1c", "#ffd36b", "#4cd6ff", "#ff4c9b"];
+    const papelitos = Array.from({ length: 16 }, (_, i) => {
+      const lado = i % 4, t = 6 + ((i * 37) % 88);
+      const [x, y] = [[t, 0], [100, t], [100 - t, 100], [0, 100 - t]][lado];
+      return `<i style="--x:${x}%;--y:${y}%;--d:${(i * 0.23) % 2.4}s;--c:${colores[i % colores.length]}"${i % 3 ? "" : ' class="redondo"'}></i>`;
+    }).join("");
+    carta.insertAdjacentHTML("afterbegin", `<div class="cumple-aro" aria-hidden="true"></div><div class="cumple-deco" aria-hidden="true">${papelitos}</div>`);
+    carta.querySelector(".frente").insertAdjacentHTML("beforeend", `<span class="cumple-cartel">${ico("torta")} ¡Hoy cumple!</span>`);
+  }
+});
 // Adelanto de galería: 4 fotos
 $("#teaser").innerHTML = GALERIA.filter((g) => g.tipo === "foto").slice(0, 4).map((g) =>
   `<a class="gitem" href="/galeria#primavera"><img src="assets/${g.src}" alt="Foto del equipo" loading="lazy"></a>`).join("");
