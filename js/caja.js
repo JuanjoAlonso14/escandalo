@@ -61,10 +61,10 @@
 
   function celdaNum(valor, attrs, est = "") {
     const v = Number(valor) || 0;
-    const marca = { antes: "—", exento: "—", debe: "falta" }[est] || "";
-    const cls = { antes: " caja-nocorr", exento: " caja-nocorr", debe: " caja-debe" }[est] || "";
+    const marca = { antes: "—", exento: "—", receso: "—", debe: "falta" }[est] || "";
+    const cls = { antes: " caja-nocorr", exento: " caja-nocorr", receso: " caja-nocorr", debe: " caja-debe" }[est] || "";
     const txt = v ? plata(v) : marca;
-    const titulo = { antes: "Todavía no estaba en el equipo", exento: "No aporta", debe: "Falta este aporte" }[est];
+    const titulo = { antes: "Todavía no estaba en el equipo", exento: "No aporta", receso: "Este mes no hay aporte (no se paga cancha)", debe: "Falta este aporte" }[est];
     if (!esAdmin) return `<td class="caja-num${cls}"${titulo ? ` title="${titulo}"` : ""}>${txt}</td>`;
     return `<td class="caja-num caja-edit${cls}" ${attrs} title="${titulo ? titulo + " · " : ""}Editar">${txt || "·"}</td>`;
   }
@@ -81,10 +81,13 @@
     const h = new Date();
     return h.getFullYear() > ANIO || (h.getFullYear() === ANIO && n <= h.getMonth() + 1);
   }
+  // Meses sin aporte para nadie: en diciembre y enero no se paga cancha (receso de verano)
+  const MESES_SIN_APORTE = [12, 1];
   const aporteDe = (j, n) => ingresos.find((x) => x.jugador_id === j.id && x.mes === n && Number(x.monto) > 0);
-  // pago | debe | antes (todavía no estaba) | exento | futuro (mes que no llegó)
+  // pago | debe | antes (todavía no estaba) | exento | receso (mes sin aporte) | futuro (mes que no llegó)
   function estadoMes(j, n) {
     if (aporteDe(j, n)) return "pago";
+    if (MESES_SIN_APORTE.includes(n)) return "receso";
     if (j.caja_exento) return "exento";
     if (n < desdeMes(j)) return "antes";
     if (!mesVencido(n)) return "futuro";
@@ -130,9 +133,11 @@
     const mesHoy = hoy.getMonth() + 1;
     const anioHoy = hoy.getFullYear();
     const mesPlanilla = anioHoy === ANIO ? MESES.find((m) => m.n === mesHoy) : null;
-    const pagoHoy = mesPlanilla && ingresos.some((x) => x.jugador_id === yoId && x.mes === mesHoy && Number(x.monto) > 0);
-    const avisoMio = mesPlanilla && yoId
-      ? `<a class="caja-mio ${pagoHoy ? "ok" : "falta"}" href="#caja-yo">${mesPlanilla.nom}: ${pagoHoy ? "pagaste" : "falta tu aporte"}</a>`
+    // Aviso del mes en curso: solo si ese mes me toca aportar (no en receso, ni antes de entrar, ni si no aporto)
+    const yoJug = jugadores.find((j) => j.id === yoId);
+    const estHoy = mesPlanilla && yoJug ? estadoMes(yoJug, mesHoy) : null;
+    const avisoMio = estHoy === "pago" || estHoy === "debe"
+      ? `<a class="caja-mio ${estHoy === "pago" ? "ok" : "falta"}" href="#caja-yo">${mesPlanilla.nom}: ${estHoy === "pago" ? "pagaste" : "falta tu aporte"}</a>`
       : "";
 
     const filasJug = jugadores.map((j) => {
@@ -200,7 +205,7 @@
           <button type="button" class="btn ghost" data-exportar="csv">${ico("descargar")} CSV</button>
         </div>` : ""}
       </div>
-      <p class="caja-ayuda caja-leyenda"><span class="caja-debe">falta</span> aporte pendiente · <span class="caja-nocorr">—</span> no le correspondía (todavía no estaba en el equipo)${esAdmin ? " · tocá un nombre para cambiar desde cuándo aporta" : ""}</p>
+      <p class="caja-ayuda caja-leyenda"><span class="caja-debe">falta</span> aporte pendiente · <span class="caja-nocorr">—</span> no le correspondía (todavía no estaba en el equipo) · en diciembre y enero no hay aporte${esAdmin ? " · tocá un nombre para cambiar desde cuándo aporta" : ""}</p>
       <div class="caja-bloque"><div class="caja-tabla"><table>
         <thead><tr><th>Jugador</th>${thMeses}</tr></thead>
         <tbody>
@@ -396,7 +401,7 @@
   // ---- Exportar ingresos: CSV (planilla) o PDF (informe para imprimir / guardar) ----
   const hoyTexto = () => new Date().toLocaleDateString("es-UY", { day: "numeric", month: "long", year: "numeric" });
   const fechaArchivo = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
-  const textoMes = (m) => ({ pago: String(m.monto), debe: "falta", antes: "no corresponde", exento: "no aporta", futuro: "" }[m.est]);
+  const textoMes = (m) => ({ pago: String(m.monto), debe: "falta", antes: "no corresponde", exento: "no aporta", receso: "sin aporte", futuro: "" }[m.est]);
 
   function exportarCsv() {
     const filas = resumenJugadores();
@@ -425,7 +430,7 @@
     const conDeuda = filas.filter((r) => r.faltan.length);
     const deudaTotal = filas.reduce((s, r) => s + r.deuda, 0);
     const celda = (m) => ({ pago: `<td class="pago">${plata(m.monto)}</td>`, debe: `<td class="debe">falta</td>`,
-      antes: `<td class="nc">—</td>`, exento: `<td class="nc">—</td>`, futuro: `<td></td>` }[m.est]);
+      antes: `<td class="nc">—</td>`, exento: `<td class="nc">—</td>`, receso: `<td class="nc">—</td>`, futuro: `<td></td>` }[m.est]);
     const detalle = filas.map((r) => `
       <section class="jug ${r.faltan.length ? "con-deuda" : "ok"}">
         <h3>${esc(r.j.nombre)} <small>${esc(textoDesde(r.j))}</small></h3>
@@ -487,7 +492,7 @@
         <thead><tr><th>Jugador</th>${MESES.map((m) => `<th>${m.nom.slice(0, 3)}</th>`).join("")}<th>Faltan</th><th>Deuda ≈</th></tr></thead>
         <tbody>${filas.map((r) => `<tr><th>${esc(r.j.nombre)}</th>${r.meses.map(celda).join("")}<td class="num">${r.faltan.length || ""}</td><td class="num">${r.deuda ? "$" + plata(r.deuda) : ""}</td></tr>`).join("")}</tbody>
       </table></div>
-      <p class="leyenda"><b>falta</b>: aporte pendiente · <b>—</b>: no le correspondía (todavía no estaba en el equipo, o no aporta). La deuda es estimada con el aporte más común de cada mes.</p>
+      <p class="leyenda"><b>falta</b>: aporte pendiente · <b>—</b>: no le correspondía (todavía no estaba en el equipo, o no aporta). En diciembre y enero no hay aporte porque no se paga cancha. La deuda es estimada con el aporte más común de cada mes.</p>
       <h2>Detalle por jugador</h2>
       <div class="detalle">${detalle}</div>
       <script>
