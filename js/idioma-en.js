@@ -28,6 +28,7 @@ window.TRADUCCION_EN = (() => {
     "Elegí una contraseña distinta a la actual.": "Choose a password different from your current one.",
     "No se pudo cambiar la contraseña.": "Couldn't change the password.",
     "Hoy es tu día": "Today's your day", "¡Gracias!": "Thanks!",
+    "¡Felices fiestas!": "Happy holidays!",
     "Todo Escándalo te desea un año lleno de goles, layouts y buenos puntos.": "All of Escándalo wishes you a year full of goals, layouts and great points.",
 
     // Inicio
@@ -207,6 +208,7 @@ window.TRADUCCION_EN = (() => {
     [/^Necesitás (\d+) de (\d+) para aprobar\. Repasá estas reglas y volvé a intentar:$/, "You need $1 out of $2 to pass. Review these rules and try again:"],
     [/^Regla (.+)$/, (m) => "Rule " + m[1].replace("Introducción", "Introduction").replace("Apéndice", "Appendix")],
     [/^Tenés (\d+) segundos\.$/, "You have $1 seconds."],
+    [/^¡Feliz (\d{4})!$/, "Happy $1!"],
     [/^No se pudo enviar\. Probá de nuevo o escribinos a (.+)$/, "Couldn't send it. Try again or write to us at $1"],
     // "Ver Reglas de Ultimate…", "Descargar Señales de manos"
     [/^(Ver|Descargar) ([^·–—]+)$/, (m, tr) => { const t = tr(m[2]); return t == null ? null : `${m[1] === "Ver" ? "View" : "Download"} ${t}`; }],
