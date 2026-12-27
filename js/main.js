@@ -105,7 +105,7 @@ if (futuros.length) {
   const p = futuros[0];
   next.innerHTML = `
     <div>
-      <p>${escHtml(p.fechas ? p.fechas : p.torneo + " · " + p.f.toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" }) + " · " + hora(p.f))}</p>
+      <p>${escHtml(p.fechas ? p.fechas : p.torneo + " · " + p.f.toLocaleDateString(document.documentElement.lang === "en" ? "en-US" : "es-AR", { weekday: "long", day: "numeric", month: "long" }) + " · " + hora(p.f))}</p>
       <h4>${p.rival ? "ESCÁNDALO vs " + escHtml(p.rival) : escHtml(p.torneo)}</h4>
       <p>${ico("pin")} ${escHtml(p.lugar)}</p>
     </div>

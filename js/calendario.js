@@ -27,7 +27,7 @@ function pintarMes() {
   $("#mes-titulo").textContent = `${NOMBRES[m]} ${y}`;
   const primero = (new Date(y, m, 1).getDay() + 6) % 7;   // semana arranca el lunes
   const total = new Date(y, m + 1, 0).getDate();
-  let html = ["L","M","M","J","V","S","D"].map((d) => `<div class="dow">${d}</div>`).join("") + '<div class="day empty"></div>'.repeat(primero);
+  let html = (document.documentElement.lang === "en" ? ["M","T","W","T","F","S","S"] : ["L","M","M","J","V","S","D"]).map((d) => `<div class="dow">${d}</div>`).join("") + '<div class="day empty"></div>'.repeat(primero);
   for (let d = 1; d <= total; d++) {
     const f = new Date(y, m, d), wd = f.getDay();
     const t = torneos.find((t) => f >= t.d && f <= t.h);

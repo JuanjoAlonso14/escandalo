@@ -46,7 +46,10 @@ function empezar(n) {
   nivel = n;
   metaAprobado = info.meta || APROBADO;
   const cuantas = info.cuantas || 10;
-  ronda = mezclar(PREGUNTAS.filter((p) => p.n === n)).slice(0, cuantas);
+  // En inglés, el texto de cada pregunta sale de js/preguntas-en.js (mismo orden que PREGUNTAS)
+  const en = document.documentElement.lang === "en" && typeof PREGUNTAS_EN !== "undefined" && PREGUNTAS_EN.length === PREGUNTAS.length;
+  const banco = en ? PREGUNTAS.map((p, i) => ({ ...p, t: PREGUNTAS_EN[i][0], e: PREGUNTAS_EN[i][1] })) : PREGUNTAS;
+  ronda = mezclar(banco.filter((p) => p.n === n)).slice(0, cuantas);
   respuestas = []; actual = 0;
   mostrarPregunta();
 }
