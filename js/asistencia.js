@@ -345,13 +345,10 @@ const Asistencia = (() => {
         td.nc{color:#bbb;background:#f7f7f9}
         tr.equipo th,tr.equipo td{border-top:2px solid #b44cff}
         .leyenda{color:#666;font-size:10.5px;margin:4px 0 0}
-        .practicas{columns:3;column-gap:14px;margin:0;padding:0;list-style:none}
-        .practicas li{break-inside:avoid;display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #eee;padding:3px 0}
-        .practicas li span{color:#777}
         .barra{position:sticky;top:0;display:flex;gap:10px;justify-content:flex-end;margin:-20px -20px 14px;padding:10px 20px;background:#f3eefc}
         .barra button{font:inherit;font-weight:700;border:0;border-radius:99px;padding:8px 18px;background:#b44cff;color:#fff;cursor:pointer}
         @media print{.barra{display:none}body{padding:0}}
-        @media (max-width:600px){.practicas{columns:1}table{font-size:10px}th,td{padding:3px 2px}}
+        @media (max-width:600px){table{font-size:10px}th,td{padding:3px 2px}}
       </style></head><body>
       <div class="barra"><button type="button">Guardar como PDF / imprimir</button></div>
       <header><img src="${location.origin}/assets/logos/logo.webp" alt="">
@@ -377,8 +374,6 @@ const Asistencia = (() => {
           <tr class="equipo"><th>Equipo</th>${equipoMes.map(celdaMes).join("")}</tr></tbody>
       </table></div>
       <p class="leyenda"><b>—</b>: todavía no estaba en el equipo ese mes. Verde: 80% o más · amarillo: 60% a 79% · rojo: menos de 60%.</p>
-      <h2>Práctica por práctica</h2>
-      <ul class="practicas">${datos.practicas.map((p) => { const x = c.porPractica.get(p.id); return `<li><b>${esc(ddmm(p.fecha))}</b> ${p.lugar ? `<span>${esc(p.lugar)}</span>` : ""}<b>${x ? `${x.presentes}/${x.total}` : "—"}</b></li>`; }).join("")}</ul>
       </body></html>`);
     ventana.document.close();
     // Sin scripts dentro de la ventana (la política de seguridad del sitio no los deja): se manejan desde acá
