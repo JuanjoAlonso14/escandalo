@@ -17,6 +17,7 @@ window.TRADUCCION_EN = (() => {
     "Inicio": "Home", "Nosotros": "About us", "Calendario": "Calendar", "Galería": "Gallery", "Sumate": "Join us",
     "Jugadas": "Plays", "Reglas": "Rules", "Recursos": "Resources", "Menú": "Menu", "Abrir menú": "Open menu", "Cerrar menú": "Close menu",
     "Cerrar": "Close", "Anterior": "Previous", "Siguiente": "Next", "Anteriores": "Previous", "Siguientes": "Next",
+    "Hecho con ❤️ en Uruguay": "Made with ❤️ in Uruguay",
     // Cuenta
     "Administrador": "Admin", "Jugador": "Player", "Asistencia a prácticas": "Practice attendance", "Caja del equipo": "Team fund",
     "Trackeo": "Stat tracking", "Panel de administración": "Admin panel", "Cambiar contraseña": "Change password", "Cerrar sesión": "Log out",
