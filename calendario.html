@@ -26,6 +26,8 @@
   <script src="js/sesion-boot.js"></script>
   <script src="js/idioma.js" defer></script>
   <script src="js/fiestas.js" defer></script>
+  <script src="js/app.js" defer></script>
+  <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -64,6 +66,7 @@
       </div>
       <div class="month-grid" id="month-grid"></div>
       <p class="legend"><i class="lg t-future"></i> Torneo próximo <i class="lg t-past"></i> Torneo jugado <i class="lg tr"></i> Entrenamiento &nbsp;·&nbsp; Tocá un día marcado para ver el detalle</p>
+      <p class="agenda-cta"><button class="btn ghost agenda-btn" type="button" data-agenda><span aria-hidden="true">📅</span> <span>Agregar a mi calendario</span></button></p>
     </div>
     <div class="cols">
       <div class="">
@@ -90,6 +93,6 @@
 <div class="dia-modal" id="dia-modal" role="dialog" aria-modal="true" aria-label="Detalle del día"><div class="dia-info" id="dia-info"></div></div>
 
 <script src="js/data.js"></script>
-<script src="js/datos.js" data-despues="eventos.js,calendario.js,animaciones.js,flotante.js"></script>
+<script src="js/datos.js" data-despues="eventos.js,calendario.js,agenda.js,animaciones.js,flotante.js"></script>
 </body>
 </html>

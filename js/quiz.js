@@ -37,8 +37,19 @@ function abrirQuiz() {
         <span class="quiz-dots">${"●".repeat(+n)}${"○".repeat(maxN - n)}</span>
         <b>${x.nombre}</b><small>${x.desc}</small>
       </button>`).join("")}
-    </div>`;
+    </div>
+    ${conRanking() ? `<div class="quiz-fin"><button class="btn ghost" id="quiz-rankings">🏆 Ver rankings</button></div>` : ""}`;
   caja.classList.remove("entra"); void caja.offsetWidth; caja.classList.add("entra");
+}
+const conRanking = () => logueado() && window.Ranking && Ranking.disponible();
+// Rankings del equipo: una pestaña por nivel
+function verRankings(n) {
+  caja.innerHTML = `
+    <div class="quiz-top"><span>Rankings del quiz</span><button class="quiz-x" aria-label="Cerrar">${ico("cerrar")}</button></div>
+    <div class="rk-tabs">${nivelesVisibles().map(([k, x]) => `<button class="chip${+k === n ? " on" : ""}" data-rk-nivel="${k}">${x.nombre}</button>`).join("")}</div>
+    <div class="ranking"></div>
+    <div class="quiz-fin"><button class="btn ghost" id="quiz-nivel">Volver</button></div>`;
+  Ranking.mostrar(caja.querySelector(".ranking"), "quiz", n);
 }
 function empezar(n) {
   const info = NIVELES[n];
@@ -103,6 +114,14 @@ function mostrarResultado() {
     </div>`;
   caja.classList.remove("entra"); void caja.offsetWidth; caja.classList.add("entra");
   caja.scrollTop = 0;
+  if (conRanking()) {
+    const zona = document.createElement("div");
+    zona.className = "ranking";
+    caja.querySelector(".quiz-fin").before(Object.assign(document.createElement("h4"), { className: "ranking-tit", textContent: `Ranking · Nivel ${NIVELES[nivel].nombre}` }), zona);
+    zona.innerHTML = `<p class="ranking-cargando">Cargando…</p>`;
+    const n = nivel;
+    Ranking.guardar("quiz", n, ok, ronda.length).then(() => { if (zona.isConnected) Ranking.mostrar(zona, "quiz", n, 5); });
+  }
 }
 
 document.addEventListener("click", (e) => {
@@ -110,6 +129,8 @@ document.addEventListener("click", (e) => {
   else if (e.target.closest(".quiz-x") || e.target === modal) cerrarQuiz();
   else if (e.target.closest("#quiz-otra")) empezar(nivel);
   else if (e.target.closest("#quiz-nivel")) abrirQuiz();
+  else if (e.target.closest("#quiz-rankings")) verRankings(1);
+  else if (e.target.closest("[data-rk-nivel]")) verRankings(+e.target.closest("[data-rk-nivel]").dataset.rkNivel);
   else if (e.target.closest("[data-nivel]")) empezar(+e.target.closest("[data-nivel]").dataset.nivel);
   else { const b = e.target.closest(".quiz-btn"); if (b && !b.disabled) responder(b.dataset.v === "1"); }
 });

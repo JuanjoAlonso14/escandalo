@@ -60,7 +60,14 @@
     panel(`<h2>${nuevo && pts > 0 ? "¡Nuevo récord!" : "¡Tiempo!"}</h2>
       <p class="juego-pts"><b>${pts}</b>${pts === 1 ? "disco atrapado" : "discos atrapados"}</p>
       <p>${frase}</p>
+      ${window.Ranking && Ranking.disponible() ? `<div class="juego-rk"><h4>Ranking del equipo</h4><div class="ranking"></div></div>` : ""}
       <div class="juego-btns"><button class="btn" data-j="jugar">Jugar de nuevo</button><button class="btn ghost" data-j="salir">Salir</button></div>`);
+    // Con cuenta: se guarda la partida y se muestra el top del equipo
+    const zona = capa.querySelector(".juego-rk .ranking");
+    if (zona) {
+      zona.innerHTML = `<p class="ranking-cargando">Cargando…</p>`;
+      Ranking.guardar("disco", 0, pts).then(() => { if (zona.isConnected) Ranking.mostrar(zona, "disco", 0, 5); });
+    }
   }
 
   function nuevoDisco() {

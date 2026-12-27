@@ -1272,3 +1272,37 @@ html[data-cuenta] header.nav .idioma-btn{margin-left:auto}
 .hero.entrada .saludo-fiestas{animation:fade-up .8s 1.1s both}
 .nieve{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:40}
 @media (prefers-reduced-motion:reduce){.luces i{animation:none}}
+/* Rankings del quiz y del minijuego (js/ranking.js) */
+.ranking-tit{margin:18px 0 8px;font-family:Anton,Impact,sans-serif;font-weight:400;font-size:1.15rem;letter-spacing:.03em;text-transform:uppercase;color:var(--b)}
+.ranking-lista{list-style:none;margin:0;padding:0;display:grid;gap:6px;text-align:left}
+.ranking-lista li{display:grid;grid-template-columns:34px 30px 1fr auto;align-items:center;gap:10px;padding:7px 12px;border-radius:12px;background:#ffffff0a;border:1px solid #ffffff10}
+.ranking-lista li.yo{background:#b44cff26;border-color:#b44cff88}
+.ranking-lista li.rk-sep{display:block;text-align:center;background:none;border:0;padding:0;color:var(--mute);line-height:.6}
+.rk-pos{text-align:center;font-weight:800;color:var(--mute);font-size:1.05rem}
+.rk-ini{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:.85rem;color:#fff;background:linear-gradient(135deg,var(--a),#ff7a1c)}
+.rk-nom{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rk-pts{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:1.25rem;color:var(--b)}
+.rk-pts small{font-family:Inter,sans-serif;font-size:.75rem;color:var(--mute);margin-left:1px}
+.ranking-cargando,.ranking-vacio{color:var(--mute);text-align:center;font-size:.9rem;margin:6px 0}
+.rk-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.rk-tabs .chip{padding:6px 14px;font-size:.85rem}
+.juego-rk{margin:0 0 18px}
+.juego-rk h4{margin:0 0 8px;font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:#d8d8e4}
+.juego-rk .ranking-lista li{padding:5px 10px}
+/* Agregar a mi calendario (js/agenda.js) */
+.agenda-cta{margin:16px 0 0}
+.cal .agenda-cta{text-align:center;margin:6px 0 4px}
+.t-hero .agenda-cta{margin-top:18px}
+.agenda-btn{display:inline-flex;align-items:center;gap:8px}
+.agenda-caja h4{margin:16px 0 8px;font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;color:var(--b)}
+.agenda-ayuda{color:var(--mute);font-size:.9rem;margin:0}
+.agenda-lista{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.agenda-lista li{display:flex;align-items:center;gap:8px;padding:8px 10px 8px 14px;border-radius:12px;background:#ffffff0a;border:1px solid #ffffff10}
+.agenda-lista li span{flex:1;min-width:0;font-size:.92rem}
+.agenda-lista .chip{padding:5px 12px;font-size:.8rem;text-decoration:none;flex:none}
+/* Instalar la app (js/app.js) */
+.app-btn{display:inline-flex;align-items:center;gap:8px;padding:9px 18px;border-radius:99px;border:1px solid #ffffff26;background:var(--card);color:var(--txt);font:600 .9rem Inter,sans-serif;cursor:pointer;transition:border-color .2s,background .2s}
+.app-btn:hover{border-color:var(--a);background:#b44cff22}
+.app-caja{text-align:center}
+.app-caja img{border-radius:18px;margin:4px auto 12px;display:block}
+.app-caja ol{text-align:left;margin:0;padding-left:22px;display:grid;gap:8px;color:#d8d8e4}
