@@ -26,6 +26,8 @@
   <script src="js/sesion-boot.js"></script>
   <script src="js/idioma.js" defer></script>
   <script src="js/fiestas.js" defer></script>
+  <script src="js/app.js" defer></script>
+  <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -88,6 +90,7 @@
     <div class="train">
       <h3>Entrenamientos</h3>
       <div id="train"></div>
+      <p class="agenda-cta"><button class="btn ghost agenda-btn" type="button" data-agenda><span aria-hidden="true">📅</span> <span>Agregar a mi calendario</span></button></p>
     </div>
   </section>
 
@@ -146,6 +149,6 @@
 <div class="lightbox" id="lb"><img alt=""><button aria-label="Cerrar"><svg class="ico ico-cerrar" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 
 <script src="js/data.js"></script>
-<script src="js/datos.js" data-despues="eventos.js,main.js,animaciones.js,juego.js,tilt.js,flotante.js"></script>
+<script src="js/datos.js" data-despues="eventos.js,main.js,animaciones.js,ranking.js,juego.js,agenda.js,tilt.js,flotante.js"></script>
 </body>
 </html>

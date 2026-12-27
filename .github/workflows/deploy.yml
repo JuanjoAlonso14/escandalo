@@ -34,7 +34,7 @@ jobs:
           node scripts/jugadores.js
           node scripts/seo.js
           mkdir _site
-          cp *.html CNAME .nojekyll robots.txt sitemap.xml _site/
+          cp *.html CNAME .nojekyll robots.txt sitemap.xml sw.js manifest.webmanifest _site/
           cp -r css js assets jugador _site/
       - name: Evitar caché vieja de CSS y JS
         run: |

@@ -29,6 +29,7 @@ let html = `
     <h1 class="title">${escHtml(base)}${resto.length ? ` <span>${escHtml(resto.join(" · "))}</span>` : ""}</h1>
     <p>${ico("calendario")} ${escHtml(textoFechas())} &nbsp;·&nbsp; ${ico("pin")} ${escHtml(torneo.lugar)}</p>
     ${jugado && torneo.logro ? `<div class="t-logro">${conIconos(torneo.logro)}</div>` : ""}
+    ${jugado ? "" : `<p class="agenda-cta"><button class="btn ghost agenda-btn" type="button" data-agenda="${escHtml(torneo.id)}"><span aria-hidden="true">📅</span> <span>Agregar a mi calendario</span></button></p>`}
   </header>`;
 
 if (partidos.length) {

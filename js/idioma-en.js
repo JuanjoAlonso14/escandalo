@@ -168,6 +168,21 @@ window.TRADUCCION_EN = (() => {
     "Contraseña": "Password", "Mostrar contraseña": "Show password", "Ocultar contraseña": "Hide password",
     "Contraseña incorrecta. ¿Seguro que sos campeón?": "Wrong password. Are you sure you're a champion?",
 
+    // Rankings
+    "🏆 Ver rankings": "🏆 See rankings", "Rankings del quiz": "Quiz rankings", "Volver": "Back", "Ranking del equipo": "Team ranking",
+    "Cargando…": "Loading…", "Todavía nadie tiene puntaje acá. ¡Estrenalo!": "No scores here yet. Be the first!",
+    "No se pudo cargar el ranking.": "Couldn't load the ranking.",
+    // Agregar a mi calendario
+    "Agregar a mi calendario": "Add to my calendar", "Prácticas (todas las semanas)": "Practices (every week)", "Próximos torneos": "Upcoming tournaments",
+    "Con Google se abre tu Google Calendar. En iPhone u Outlook, usá el archivo .ics.": "Google opens your Google Calendar. On iPhone or Outlook, use the .ics file.",
+    "Práctica de Escándalo": "Escándalo practice", "Práctica de Escándalo Ultimate.": "Escándalo Ultimate practice.", "Ubicación:": "Location:",
+    "Torneo de Escándalo Ultimate.": "Escándalo Ultimate tournament.",
+    "Descargar todo (.ics)": "Download all (.ics)", "Descargar (.ics)": "Download (.ics)", "No hay nada para agendar por ahora.": "Nothing to add right now.",
+    // Instalar la app
+    "Instalar la app": "Install the app", "Tocá el botón": "Tap the", "(el cuadrado con la flecha para arriba).": "button (the square with the arrow pointing up).",
+    "Elegí": "Choose", "Agregar a inicio": "Add to Home Screen", "Tocá": "Tap", "Agregar": "Add",
+    ": la bomba queda en tu pantalla como una app.": ": the bomb stays on your screen like an app.",
+
     // 404 e ingreso
     "¡Se nos voló el disco!": "Our disc flew away!", "La página que buscás no existe o cambió de lugar.": "The page you're looking for doesn't exist or has moved.",
     "Volver al inicio": "Back to home", "Página no encontrada": "Page not found",
@@ -191,6 +206,10 @@ window.TRADUCCION_EN = (() => {
     // Martes 15 de diciembre (detalle del día en el calendario)
     [new RegExp(`^(${DIA}) (\\d{1,2}) de (${MES})$`, "i"), (m) => `${DIAS[m[1].toLowerCase()]}, ${MESES[m[3].toLowerCase()]} ${m[2]}`],
     [/^(\d{1,2}:\d{2}) ?hs$/, "$1"],
+    // "Martes 19:00" y "26 mar" (agregar a mi calendario)
+    [new RegExp(`^(${DIA}) (\\d{1,2}:\\d{2})$`, "i"), (m) => `${DIAS[m[1].toLowerCase()]} ${m[2]}`],
+    [new RegExp(`^(\\d{1,2}) (${CORTO})$`, "i"), (m) => { const c = CORTOS[m[2].toUpperCase()]; return `${m[1]} ${c[0]}${c.slice(1).toLowerCase()}`; }],
+    [/^Descargar \.ics: (.+)$/, (m, tr) => "Download .ics: " + (tr(m[1]) ?? m[1])],
     [/^Día (\d+)$/, "Day $1"],
     [/^(\d+) fotos?$/, (m) => plural(m[1], "photo", "photos")],
     [/^(\d+) videos?$/, (m) => plural(m[1], "video", "videos")],
