@@ -266,6 +266,129 @@ const Asistencia = (() => {
     document.addEventListener("keydown", escKey);
   }
 
+  // ---- Exportar (solo admins): CSV para planilla, o PDF (informe para imprimir / guardar) ----
+  const fechaArchivo = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  const ddmm = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+  // Ranking con las rachas y la asistencia de cada mes
+  function resumenExport(datos, c) {
+    const meses = mesesDe(datos.practicas);
+    const filas = ordenar(c.lista, "pct").map((j) => {
+      const { mejorRacha, rachaActual } = historialDe(datos, j);
+      const porMes = meses.map((m) => {
+        let fue = 0, disp = 0;
+        for (const p of m.practicas) { const v = j.marcas.get(p.id); if (v === undefined) continue; disp++; if (v) fue++; }
+        return { fue, disp };
+      });
+      return { j, mejorRacha, rachaActual, faltas: j.disponibles - j.fue, porMes };
+    });
+    const equipoMes = meses.map((m, i) => {
+      const fue = filas.reduce((s, f) => s + f.porMes[i].fue, 0), disp = filas.reduce((s, f) => s + f.porMes[i].disp, 0);
+      return { fue, disp, pct: disp ? (100 * fue) / disp : 0 };
+    });
+    return { meses, filas, equipoMes };
+  }
+
+  function exportarCsv(datos, c) {
+    const { filas } = resumenExport(datos, c);
+    const campo = (v) => { const s = String(v ?? ""); return /[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+    const lineas = [
+      ["Puesto", "Jugador", "Apodo", "Prácticas que contaban", "Fue", "Faltó", "% asistencia", "Mejor racha", "Racha actual", ...datos.practicas.map((p) => ddmm(p.fecha))],
+      ...filas.map((f, i) => [i + 1, f.j.nombre, f.j.apodo, f.j.disponibles, f.j.fue, f.faltas, Math.round(f.j.pct), f.mejorRacha, f.rachaActual,
+        ...datos.practicas.map((p) => { const v = f.j.marcas.get(p.id); return v === undefined ? "" : v ? "Fue" : "Faltó"; })]),
+      ["", "Presentes", "", "", "", "", Math.round(c.equipo.pct), "", "",
+        ...datos.practicas.map((p) => { const x = c.porPractica.get(p.id); return x ? `${x.presentes}/${x.total}` : ""; })],
+    ];
+    // ";" y BOM: Excel en español lo abre en columnas y con los tildes bien
+    const csv = "\uFEFF" + lineas.map((l) => l.map(campo).join(";")).join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    a.download = `asistencia-practicas-${fechaArchivo()}.csv`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+
+  function exportarPdf(datos, c) {
+    const ventana = window.open("", "_blank");
+    if (!ventana) { alert("El navegador bloqueó la ventana del PDF. Permití las ventanas emergentes para este sitio."); return; }
+    const { meses, filas, equipoMes } = resumenExport(datos, c);
+    const prim = datos.practicas[0], ult = datos.practicas[datos.practicas.length - 1], u = c.porPractica.get(ult.id);
+    const promedio = datos.practicas.reduce((s, p) => s + (c.porPractica.get(p.id)?.presentes || 0), 0) / datos.practicas.length;
+    const color = (pct) => (pct >= 80 ? "alto" : pct >= 60 ? "medio" : "bajo");
+    const celdaMes = ({ fue, disp }) => (disp ? `<td class="${color((100 * fue) / disp)}">${Math.round((100 * fue) / disp)}%<small>${fue}/${disp}</small></td>` : `<td class="nc">—</td>`);
+    const hoy = new Date().toLocaleDateString("es-UY", { day: "numeric", month: "long", year: "numeric" });
+    ventana.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      <title>Asistencia Escándalo · ${fechaArchivo()}</title>
+      <style>
+        @page{size:A4;margin:14mm}
+        *{box-sizing:border-box}
+        body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1b1b24;margin:0;padding:20px;font-size:12px;background:#fff}
+        header{display:flex;align-items:center;gap:14px;border-bottom:3px solid #b44cff;padding-bottom:12px;margin-bottom:14px}
+        header img{width:54px;height:54px;object-fit:contain}
+        h1{font-size:20px;margin:0}
+        header p{margin:2px 0 0;color:#666}
+        .resumen{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 16px}
+        .resumen div{flex:1;min-width:120px;border:1px solid #e3e3ea;border-radius:8px;padding:8px 10px}
+        .resumen b{display:block;font-size:18px}
+        h2{font-size:15px;margin:18px 0 8px;color:#6b2bb0}
+        .tabla{overflow-x:auto;margin-bottom:6px}
+        table{width:100%;border-collapse:collapse}
+        th,td{border:1px solid #e3e3ea;padding:4px 6px;text-align:center}
+        thead th{background:#f3eefc;font-size:10.5px;text-transform:uppercase;letter-spacing:.03em}
+        tbody th{text-align:left;font-weight:600;white-space:nowrap}
+        tbody th small{display:block;font-weight:400;color:#888;font-size:10px}
+        thead th small{display:block;font-weight:400;text-transform:none;letter-spacing:0;color:#888;font-size:9.5px}
+        td small{display:block;color:#888;font-size:9.5px}
+        .alto{background:#e3f6ea;color:#1d7a43;font-weight:700}
+        .medio{background:#fff4d9;color:#9a6a00;font-weight:700}
+        .bajo{background:#fde7ec;color:#c4204a;font-weight:700}
+        td.nc{color:#bbb;background:#f7f7f9}
+        tr.equipo th,tr.equipo td{border-top:2px solid #b44cff}
+        .leyenda{color:#666;font-size:10.5px;margin:4px 0 0}
+        .practicas{columns:3;column-gap:14px;margin:0;padding:0;list-style:none}
+        .practicas li{break-inside:avoid;display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #eee;padding:3px 0}
+        .practicas li span{color:#777}
+        .barra{position:sticky;top:0;display:flex;gap:10px;justify-content:flex-end;margin:-20px -20px 14px;padding:10px 20px;background:#f3eefc}
+        .barra button{font:inherit;font-weight:700;border:0;border-radius:99px;padding:8px 18px;background:#b44cff;color:#fff;cursor:pointer}
+        @media print{.barra{display:none}body{padding:0}}
+        @media (max-width:600px){.practicas{columns:1}table{font-size:10px}th,td{padding:3px 2px}}
+      </style></head><body>
+      <div class="barra"><button type="button">Guardar como PDF / imprimir</button></div>
+      <header><img src="${location.origin}/assets/logos/logo.webp" alt="">
+        <div><h1>Asistencia a prácticas</h1><p>Escándalo Ultimate · actualizado al ${esc(hoy)}</p></div></header>
+      <div class="resumen">
+        <div><b>${datos.practicas.length}</b>prácticas registradas (${esc(fecha(prim.fecha))} – ${esc(fecha(ult.fecha))})</div>
+        <div><b>${Math.round(c.equipo.pct)}%</b>asistencia del equipo</div>
+        <div><b>${promedio.toFixed(1).replace(".", ",")}</b>presentes por práctica, en promedio</div>
+        <div><b>${u.presentes}/${u.total}</b>última práctica (${esc(fecha(ult.fecha))})</div>
+      </div>
+      <h2>Ranking</h2>
+      <div class="tabla"><table>
+        <thead><tr><th>#</th><th>Jugador</th><th>Fue</th><th>Faltó</th><th>%</th><th>Mejor racha</th><th>Racha actual</th></tr></thead>
+        <tbody>${filas.map((f, i) => `<tr><td>${i + 1}</td><th>${esc(f.j.apodo)}<small>${esc(f.j.nombre)}</small></th>
+          <td>${f.j.fue} de ${f.j.disponibles}</td><td>${f.faltas}</td><td class="${color(f.j.pct)}">${Math.round(f.j.pct)}%</td>
+          <td>${f.mejorRacha}</td><td>${f.rachaActual}</td></tr>`).join("")}</tbody>
+      </table></div>
+      <p class="leyenda">El porcentaje cuenta solo las prácticas que había desde que cada uno se sumó al equipo. Racha: prácticas seguidas a las que fue.</p>
+      <h2>Por mes</h2>
+      <div class="tabla"><table>
+        <thead><tr><th>Jugador</th>${meses.map((m) => `<th>${esc(m.nombre)}<small>${m.practicas.length} práct.</small></th>`).join("")}</tr></thead>
+        <tbody>${filas.map((f) => `<tr><th>${esc(f.j.apodo)}</th>${f.porMes.map(celdaMes).join("")}</tr>`).join("")}
+          <tr class="equipo"><th>Equipo</th>${equipoMes.map(celdaMes).join("")}</tr></tbody>
+      </table></div>
+      <p class="leyenda"><b>—</b>: todavía no estaba en el equipo ese mes. Verde: 80% o más · amarillo: 60% a 79% · rojo: menos de 60%.</p>
+      <h2>Práctica por práctica</h2>
+      <ul class="practicas">${datos.practicas.map((p) => { const x = c.porPractica.get(p.id); return `<li><b>${esc(ddmm(p.fecha))}</b> ${p.lugar ? `<span>${esc(p.lugar)}</span>` : ""}<b>${x ? `${x.presentes}/${x.total}` : "—"}</b></li>`; }).join("")}</ul>
+      </body></html>`);
+    ventana.document.close();
+    // Sin scripts dentro de la ventana (la política de seguridad del sitio no los deja): se manejan desde acá
+    ventana.document.querySelector(".barra button").addEventListener("click", () => ventana.print());
+    if (!matchMedia("(pointer:coarse)").matches) {
+      const imprimir = () => setTimeout(() => ventana.print(), 300);
+      if (ventana.document.readyState === "complete") imprimir(); else ventana.addEventListener("load", imprimir);
+    }
+  }
+
   // Dibuja el resumen completo dentro de un contenedor y conecta el botón de orden
   function montar(el, datos, { propio, admin } = {}) {
     let modo = "pct";
@@ -276,11 +399,18 @@ const Asistencia = (() => {
       if (j && puedeVer(j, propio, admin)) modalEvolucion(datos, j);
     };
     const dibujar = () => {
+      const exportar = admin ? `<div class="caja-export" role="group" aria-label="Exportar asistencia">
+          <span>Exportar</span>
+          <button type="button" class="btn ghost" data-exportar="pdf">${typeof ico === "function" ? ico("descargar") : ""} PDF</button>
+          <button type="button" class="btn ghost" data-exportar="csv">${typeof ico === "function" ? ico("descargar") : ""} CSV</button>
+        </div>` : "";
       el.innerHTML = `${tarjetas(datos, c, propio)}
-        <h2 class="grupo-ult">Ranking de asistencia</h2>${tabla(c, propio, modo, admin)}
+        <div class="caja-tit"><h2 class="grupo-ult">Ranking de asistencia</h2>${exportar}</div>${tabla(c, propio, modo, admin)}
         <h2 class="grupo-ult">Práctica por práctica</h2>${mapa(datos, c, propio, modo, admin, mes)}`;
     };
     el.onclick = (e) => {
+      const exp = e.target.closest("[data-exportar]");
+      if (exp && admin) { if (exp.dataset.exportar === "csv") exportarCsv(datos, c); else exportarPdf(datos, c); return; }
       const mesBtn = e.target.closest("[data-mes]"); if (mesBtn) { mes = mesBtn.dataset.mes; dibujar(); return; }
       const b = e.target.closest("[data-orden]"); if (b) { modo = b.dataset.orden; dibujar(); return; }
       const fila = e.target.closest("[data-ver]"); if (fila) abrir(fila.dataset.ver);
