@@ -194,11 +194,11 @@
 
       <div class="caja-tit">
         <h2 class="grupo-ult">Ingresos</h2>
-        <div class="caja-export" role="group" aria-label="Exportar ingresos">
+        ${esAdmin ? `<div class="caja-export" role="group" aria-label="Exportar ingresos">
           <span>Exportar</span>
           <button type="button" class="btn ghost" data-exportar="pdf">${ico("descargar")} PDF</button>
           <button type="button" class="btn ghost" data-exportar="csv">${ico("descargar")} CSV</button>
-        </div>
+        </div>` : ""}
       </div>
       <p class="caja-ayuda caja-leyenda"><span class="caja-debe">falta</span> aporte pendiente · <span class="caja-nocorr">—</span> no le correspondía (todavía no estaba en el equipo)${esAdmin ? " · tocá un nombre para cambiar desde cuándo aporta" : ""}</p>
       <div class="caja-bloque"><div class="caja-tabla"><table>
@@ -500,7 +500,7 @@
 
   raiz.addEventListener("click", (e) => {
     const exp = e.target.closest("[data-exportar]");
-    if (exp) return exp.dataset.exportar === "csv" ? exportarCsv() : exportarPdf();
+    if (exp && esAdmin) return exp.dataset.exportar === "csv" ? exportarCsv() : exportarPdf();
     const nom = e.target.closest("[data-desde]");
     if (nom && esAdmin) { const j = jugadores.find((x) => x.id === Number(nom.dataset.desde)); if (j) formDesde(j); return; }
     if (e.target.closest("[data-nuevo-aporte]")) return formAporte({});
