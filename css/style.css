@@ -1236,3 +1236,16 @@ button.btn[data-acc="empezar"]:disabled{opacity:.4;cursor:not-allowed}
   .trk-botones{flex-direction:column;align-items:stretch}
   .trk-botones .btn{width:100%}
 }
+/* Idioma: en inglés la página espera a estar traducida (idioma.js) para no mostrar el español un instante */
+html[lang="en"]:not(.traducido) body{visibility:hidden}
+.idioma-btn{display:inline-grid;place-items:center;min-width:42px;height:34px;padding:0 11px;flex:none;border-radius:999px;border:1px solid rgba(255,255,255,.18);
+  background:rgba(255,255,255,.07);color:#fff;font:700 .74rem/1 Inter,system-ui,sans-serif;letter-spacing:.12em;cursor:pointer;transition:background .2s,border-color .2s}
+.idioma-btn:hover{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.32)}
+header.nav .idioma-btn{order:2;margin-left:16px}
+header.nav .cuenta{order:3}
+html[data-cuenta] header.nav .idioma-btn{margin-left:auto}
+@media(max-width:800px){
+  header.nav .idioma-btn{order:0;margin-left:auto;margin-right:10px;height:32px;min-width:38px;padding:0 9px}
+  header.nav .cuenta{order:0}
+  header.nav .idioma-btn ~ .cuenta{margin-left:0}
+}

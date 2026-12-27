@@ -14,6 +14,16 @@
     }
   } catch (e) {}
 
+  // Idioma: si eligió inglés, lang="en" ya desde acá; la página queda oculta hasta que idioma.js
+  // la traduce (así no se ve el español un instante). Por las dudas se muestra igual a los 2,5 s.
+  try {
+    if (localStorage.getItem("escandalo-idioma") === "en") {
+      const root = document.documentElement;
+      root.lang = "en";
+      setTimeout(() => root.classList.add("traducido"), 2500);
+    }
+  } catch (e) {}
+
   // View Transitions MPA: a veces Chrome aborta la transición (nav rápida, bfcache, etc.)
   // y deja un Uncaught (in promise) InvalidStateError aunque la página cargó bien.
   const esAbortVt = (r) => {
