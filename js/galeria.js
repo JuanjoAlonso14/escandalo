@@ -5,7 +5,7 @@ $("#mail").href = "mailto:" + TEAM.email;
 $("#burger").onclick = () => $("#menu").classList.toggle("open");
 $("#menu").addEventListener("click", () => $("#menu").classList.remove("open"));
 
-const fotoHtml = (g, i) => `<div class="gitem" data-i="${i}"><img src="assets/${escHtml(g.src)}" alt="Foto de Escándalo Ultimate en ${escHtml(GALERIA_TORNEOS.find((t) => t.id === torneo)?.nombre || "un torneo")}" loading="lazy"></div>`;
+const fotoHtml = (g, i) => `<div class="gitem" data-i="${i}"><img src="assets/${escHtml(g.mini || g.src)}" alt="Foto de Escándalo Ultimate en ${escHtml(GALERIA_TORNEOS.find((t) => t.id === torneo)?.nombre || "un torneo")}" loading="lazy"></div>`;
 const videoHtml = (g, i) => `<div class="gitem video" data-i="${i}"><img src="assets/${escHtml(g.poster)}" alt="Video de Escándalo Ultimate en ${escHtml(GALERIA_TORNEOS.find((t) => t.id === torneo)?.nombre || "un torneo")}" loading="lazy"><span class="play">▶</span></div>`;
 
 let torneo = null, filtro = "todo";
@@ -25,7 +25,12 @@ function pintar() {
 function abrirTorneo(id) {
   const t = GALERIA_TORNEOS.find((x) => x.id === id); if (!t) return volver();
   torneo = id; filtro = "todo";
-  document.querySelectorAll(".chip[data-f]").forEach((c) => c.classList.toggle("on", c.dataset.f === "todo"));
+  const items = GALERIA.filter((g) => (g.torneo || "primavera") === id);
+  document.querySelectorAll(".chip[data-f]").forEach((c) => {
+    c.classList.toggle("on", c.dataset.f === "todo");
+    const n = items.filter((g) => g.tipo === c.dataset.f || g.dia === c.dataset.f).length;
+    c.hidden = c.dataset.f !== "todo" && (!n || n === items.length);   // no filtra nada: ese día o tipo no tiene fotos, o las tiene todas
+  });
   $("#t-titulo").textContent = t.nombre;
   $("#t-sub").innerHTML = `${escHtml(t.lugar)} · ${escHtml(t.fecha)}${t.logro ? " · " + conIconos(t.logro) : ""}`;
   $("#t-resumen").href = "/torneo#" + id;
@@ -38,11 +43,14 @@ function volver() {
   $("#torneo-view").hidden = true; $("#torneos-view").hidden = false;
   history.replaceState(null, "", location.pathname);
 }
+// "23 fotos · 68 videos" (sin la parte que da cero)
+const cantidades = (items) => [["foto", "fotos"], ["video", "videos"]]
+  .map(([tipo, txt]) => [items.filter((g) => g.tipo === tipo).length, txt]).filter(([n]) => n).map(([n, txt]) => `${n} ${txt}`).join(" · ");
 $("#tcards").innerHTML = GALERIA_TORNEOS.map((t) => {
   const n = GALERIA.filter((g) => (g.torneo || "primavera") === t.id);
   return `<button class="tcard" data-t="${escHtml(t.id)}"><img src="assets/${escHtml(t.portada)}" alt="" loading="lazy">
     <div><b>${escHtml(t.nombre)}</b><small>${escHtml(t.lugar)} · ${escHtml(t.fecha)}</small>
-    <small>${n.filter((g) => g.tipo === "foto").length} fotos · ${n.filter((g) => g.tipo === "video").length} videos</small></div></button>`;
+    <small>${cantidades(n)}</small></div></button>`;
 }).join("");
 $("#tcards").addEventListener("click", (e) => { const c = e.target.closest(".tcard"); if (c) abrirTorneo(c.dataset.t); });
 $("#back").onclick = volver;
