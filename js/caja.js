@@ -479,7 +479,7 @@
         @media print{.barra{display:none}body{padding:0}}
         @media (max-width:600px){.detalle{columns:1}table{font-size:10px}th,td{padding:3px 2px}}
       </style></head><body>
-      <div class="barra"><button onclick="print()">Guardar como PDF / imprimir</button></div>
+      <div class="barra"><button type="button">Guardar como PDF / imprimir</button></div>
       <header><img src="${location.origin}/assets/logos/logo.webp" alt="">
         <div><h1>Caja del equipo · Aportes ${ANIO}</h1><p>Escándalo Ultimate · actualizado al ${esc(hoyTexto())}</p></div></header>
       <div class="resumen">
@@ -495,12 +495,15 @@
       <p class="leyenda"><b>falta</b>: aporte pendiente · <b>—</b>: no le correspondía (todavía no estaba en el equipo, o no aporta). En diciembre y enero no hay aporte porque no se paga cancha. La deuda es estimada con el aporte más común de cada mes.</p>
       <h2>Detalle por jugador</h2>
       <div class="detalle">${detalle}</div>
-      <script>
-        // En compu abre directo el diálogo; en el celular queda el botón de arriba
-        if (!matchMedia("(pointer:coarse)").matches) addEventListener("load", () => setTimeout(print, 300));
-      <\/script>
       </body></html>`);
     ventana.document.close();
+    // Sin scripts dentro de la ventana (la política de seguridad del sitio no los deja): se manejan desde acá.
+    // En compu abre directo el diálogo; en el celular queda el botón de arriba.
+    ventana.document.querySelector(".barra button").addEventListener("click", () => ventana.print());
+    if (!matchMedia("(pointer:coarse)").matches) {
+      const imprimir = () => setTimeout(() => ventana.print(), 300);
+      if (ventana.document.readyState === "complete") imprimir(); else ventana.addEventListener("load", imprimir);
+    }
   }
 
   raiz.addEventListener("click", (e) => {
