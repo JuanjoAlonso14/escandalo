@@ -10,7 +10,10 @@ const [base, ...resto] = torneo.nombre.split(" · ");
 const partidos = RESULTADOS.filter((r) => r.torneo.split(" · ")[0] === base);
 const media = GALERIA.filter((g) => (g.torneo || "primavera") === torneo.id);
 const fotos = media.filter((g) => g.tipo === "foto"), videos = media.filter((g) => g.tipo === "video");
-const portada = (GALERIA_TORNEOS.find((g) => g.id === torneo.id) || {}).portada;
+const gt = GALERIA_TORNEOS.find((g) => g.id === torneo.id) || {};
+const portada = gt.portada;
+// Fotos destacadas: las elegidas en GALERIA_TORNEOS (si las hay) o las primeras 8
+const destacadas = gt.destacadas ? gt.destacadas.map((src) => fotos.find((g) => g.src === src)).filter(Boolean) : fotos.slice(0, 8);
 
 function textoFechas() {
   const dias = [];
@@ -69,9 +72,9 @@ if (partidos.length) {
 
 if (media.length) {
   html += `<h2 class="grupo-ult">Fotos destacadas</h2>
-  <div class="grid gallery t-fotos">${fotos.slice(0, 8).map((g) =>
-    `<a class="gitem" href="/galeria#${escHtml(torneo.id)}"><img src="assets/${escHtml(g.src)}" alt="Foto del torneo" loading="lazy"></a>`).join("")}</div>
-  <p class="center"><a class="btn" href="/galeria#${escHtml(torneo.id)}">Ver galería completa · ${fotos.length} fotos · ${videos.length} videos</a></p>`;
+  <div class="grid gallery t-fotos">${destacadas.map((g) =>
+    `<a class="gitem" href="/galeria#${escHtml(torneo.id)}"><img src="assets/${escHtml(g.mini || g.src)}" alt="Foto del torneo" loading="lazy"></a>`).join("")}</div>
+  <p class="center"><a class="btn" href="/galeria#${escHtml(torneo.id)}">Ver galería completa · ${fotos.length} fotos${videos.length ? ` · ${videos.length} videos` : ""}</a></p>`;
 }
 
 const otros = TORNEOS.filter((x) => x.id !== torneo.id);

@@ -18,6 +18,16 @@ for (const m of data.matchAll(/(?:src|poster|portada|foto|pdf):\s*"([^"]+)"/g)) 
   if (!existe(ruta)) falla(`assets/${ruta} (referenciado en js/data.js) no existe`);
 }
 
+// GALERIA y GALERIA_TORNEOS completas (algunas fotos se arman con código): se evalúa data.js y se revisa cada archivo
+const ctx = {};
+vm.runInNewContext(data + "\n;this.GALERIA = GALERIA; this.GALERIA_TORNEOS = GALERIA_TORNEOS;", ctx);
+for (const g of [...ctx.GALERIA, ...ctx.GALERIA_TORNEOS])
+  for (const k of ["src", "mini", "poster", "portada"])
+    if (g[k] && !existe(g[k])) falla(`assets/${g[k]} (galería en js/data.js) no existe`);
+for (const t of ctx.GALERIA_TORNEOS)
+  for (const src of t.destacadas || [])
+    if (!ctx.GALERIA.some((g) => g.src === src)) falla(`destacada ${src} de ${t.id} no está en GALERIA`);
+
 for (const m of data.matchAll(/foto:\s*"([^"]+)\.webp"/g))
   if (!existe(`jugadores/compartir/${m[1]}.jpg`)) falla(`falta assets/jugadores/compartir/${m[1]}.jpg (imagen para compartir la carta)`);
 
