@@ -100,8 +100,21 @@ ioStats.observe($(".stats"));
 const futuros = PARTIDOS.map((p) => ({ ...p, f: toDate(p.fecha) }))
   .filter((p) => p.f > new Date()).sort((a, b) => a.f - b.f);
 
+// Torneo que se está jugando hoy (salvo que haya un partido cargado con hora para más tarde, que tiene prioridad)
+const enCurso = TORNEOS.map((t) => ({ ...t, d: toDate(t.desde), fin: new Date(toDate(t.hasta).getTime() + 864e5) }))
+  .find((t) => t.d <= new Date() && new Date() < t.fin);
+
 const next = $("#next");
-if (futuros.length) {
+if (enCurso && !(futuros[0] && futuros[0].f < enCurso.fin)) {
+  $("#next-titulo").innerHTML = "Torneo <span>en curso</span>";
+  next.innerHTML = `
+    <div>
+      <p>¡Estamos jugando!</p>
+      <h4>${escHtml(enCurso.nombre.split(" · ")[0])}</h4>
+      <p>${ico("pin")} ${escHtml(enCurso.lugar)}</p>
+    </div>
+    <a class="btn ghost" href="/torneo#${escHtml(enCurso.id)}">Ver torneo →</a>`;
+} else if (futuros.length) {
   const p = futuros[0];
   next.innerHTML = `
     <div>

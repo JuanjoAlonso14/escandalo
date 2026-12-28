@@ -61,7 +61,7 @@ const Asistencia = (() => {
       const click = puedeVer(j, propio, admin);
       return `<tr class="${esYo(j, propio) ? "yo" : ""}${click ? " asi-ver" : ""}" ${click ? `data-ver="${j.id}" tabindex="0" role="button" title="Ver evolución"` : ""}>
       <td class="asi-pos">${i + 1}</td>
-      <td><div class="asi-quien"><img src="assets/jugadores/${esc(j.foto)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span><b>${esc(j.apodo)}</b><small>${esc(j.nombre)}</small></span></div></td>
+      <td><div class="asi-quien"><img src="assets/jugadores/${esc(j.foto)}" alt="" loading="lazy" data-foto><span><b>${esc(j.apodo)}</b><small>${esc(j.nombre)}</small></span></div></td>
       <td class="asi-num">${j.fue}<small> de ${j.disponibles}</small></td>
       <td class="asi-barra-celda"><div class="asi-barra ${clasePct(j.pct)}"><i style="width:${j.pct.toFixed(1)}%"></i></div></td>
       <td class="asi-pct ${clasePct(j.pct)}">${Math.round(j.pct)}%</td>
@@ -244,7 +244,7 @@ const Asistencia = (() => {
           <button class="quiz-x" data-cerrar type="button" aria-label="Cerrar">${typeof ico === "function" ? ico("cerrar") : "×"}</button>
         </div>
         <div class="asi-evo-cab">
-          <img src="assets/jugadores/${esc(j.foto)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+          <img src="assets/jugadores/${esc(j.foto)}" alt="" loading="lazy" data-foto>
           <div>
             <b>${esc(j.apodo)}</b>
             <small>${esc(j.nombre)}</small>
@@ -421,6 +421,10 @@ const Asistencia = (() => {
 
   return { cargar, calcular, montar, fecha, esc };
 })();
+
+// Si falta la foto de un jugador no se muestra la imagen rota (asistencia y panel).
+// "error" no sube por la página: se escucha en la captura.
+document.addEventListener("error", (e) => { if (e.target.matches?.("img[data-foto]")) e.target.style.visibility = "hidden"; }, true);
 
 // Página /asistencia: cualquier jugador con sesión puede verla, pero no modificarla
 (async () => {

@@ -22,7 +22,7 @@ if (lineaEl) {
       return { fecha: t.desde, titulo: t.nombre, futuro, link: `/torneo#${t.id}`,
         icono: futuro ? "📅" : t.logro ? "🏆" : "🥏",
         texto: [t.hito, t.lugar + ".", !futuro && ps.length ? `${v} ${v === 1 ? "victoria" : "victorias"} en ${ps.length} partidos.` : "",
-          !futuro && t.logro ? t.logro : "", futuro ? "Próximo desafío." : ""].filter(Boolean).join(" ") };
+          !futuro && t.logro ? t.logro : "", futuro ? (new Date(t.desde + "T00:00") <= new Date() ? "Se está jugando ahora." : "Próximo desafío.") : ""].filter(Boolean).join(" ") };
     }),
   ].sort((a, b) => a.fecha.localeCompare(b.fecha));
   lineaEl.innerHTML = items.map((it) => {

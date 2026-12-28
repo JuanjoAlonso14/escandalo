@@ -28,14 +28,6 @@
   let ocupado = false;
   let puntoAbierto = null;
 
-  const burger = document.querySelector("#burger"), menu = document.querySelector("#menu");
-  if (burger && menu) {
-    burger.onclick = () => menu.classList.toggle("open");
-    menu.addEventListener("click", () => menu.classList.remove("open"));
-  }
-  const anio = document.querySelector("#year");
-  if (anio) anio.textContent = String(new Date().getFullYear());
-
   function aviso(texto, mal) {
     let t = document.querySelector(".toast");
     if (!t) { t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); document.body.appendChild(t); }
