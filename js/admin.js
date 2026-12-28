@@ -19,6 +19,7 @@
     if (r.status === 401 || r.status === 403) return "No tenés permiso para hacer eso.";
     return c.message || `Error ${r.status}`;
   };
+  // Al escribir en jugadores hay que pedir select=id: la base no deja leer la fila entera (datos privados)
   async function pedir(ruta, opciones = {}) {
     const r = await fetch(`${SUPABASE.url}/rest/v1/${ruta}`, { ...opciones, headers: { ...(await Sesion.headers()), Prefer: "return=representation", ...(opciones.headers || {}) }, signal: AbortSignal.timeout(8000) });
     return r;
@@ -50,7 +51,10 @@
 
   async function cargar() {
     try {
-      const r = await pedir("jugadores?invitado=eq.false&select=id,slug,nombre,apodo,foto,numero,nacionalidad,dato,activo,creado_en,sexo,cedula,nacimiento,reglas,contacto_nombre,contacto_tel,cobertura,socio&order=nombre.asc");
+      // Los datos privados salen de una función que solo le responde a un admin.
+      // 404: la base todavía no la tiene (migración 20261228010000 sin aplicar); se lee como antes.
+      let r = await pedir("rpc/ficha_plantel", { method: "POST", body: "{}" });
+      if (r.status === 404) r = await pedir("jugadores?invitado=eq.false&select=id,slug,nombre,apodo,foto,numero,nacionalidad,dato,activo,creado_en,sexo,cedula,nacimiento,reglas,contacto_nombre,contacto_tel,cobertura,socio&order=nombre.asc");
       if (!r.ok) throw new Error(await mensajeError(r));
       jugadores = await r.json();
     } catch (e) { raiz.innerHTML = `<p class="adm-vacio">No se pudo cargar: ${esc(e.message)}</p>`; return; }
@@ -169,8 +173,8 @@
         socio: d.socio === "si" ? true : d.socio === "no" ? false : null };
       const boton = f.querySelector('[type="submit"]'); boton.disabled = true;
       try {
-        const r = nuevo ? await pedir("jugadores", { method: "POST", body: JSON.stringify({ slug, ...cuerpo }) })
-                        : await pedir(`jugadores?id=eq.${j.id}`, { method: "PATCH", body: JSON.stringify(cuerpo) });
+        const r = nuevo ? await pedir("jugadores?select=id", { method: "POST", body: JSON.stringify({ slug, ...cuerpo }) })
+                        : await pedir(`jugadores?id=eq.${j.id}&select=id`, { method: "PATCH", body: JSON.stringify(cuerpo) });
         if (!r.ok) throw new Error(await mensajeError(r));
         const filas = await r.json();
         if (!filas.length) throw new Error("No tenés permiso para hacer eso.");
@@ -189,7 +193,7 @@
     m.querySelector("[data-ok]").addEventListener("click", async (e) => {
       e.target.disabled = true;
       try {
-        const r = await pedir(`jugadores?id=eq.${j.id}`, { method: "DELETE" });
+        const r = await pedir(`jugadores?id=eq.${j.id}&select=id`, { method: "DELETE" });
         if (!r.ok) throw new Error(await mensajeError(r));
         if (!(await r.json()).length) throw new Error("No tenés permiso para hacer eso.");
         m.remove(); aviso(`${j.apodo} eliminado`); await cargar();
@@ -208,7 +212,7 @@
     const sw = e.target.closest("[data-visible]"); if (!sw) return;
     const j = jugadores.find((x) => String(x.id) === sw.closest("tr").dataset.id);
     try {
-      const r = await pedir(`jugadores?id=eq.${j.id}`, { method: "PATCH", body: JSON.stringify({ activo: sw.checked }) });
+      const r = await pedir(`jugadores?id=eq.${j.id}&select=id`, { method: "PATCH", body: JSON.stringify({ activo: sw.checked }) });
       if (!r.ok || !(await r.json()).length) throw new Error("No tenés permiso para hacer eso.");
       aviso(sw.checked ? `${j.apodo} ahora es visible` : `${j.apodo} ahora está oculto`); await cargar();
     } catch (er) { sw.checked = !sw.checked; aviso(er.message, true); }

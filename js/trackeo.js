@@ -983,7 +983,7 @@
             const invitados = await api(`track_roster?torneo_id=eq.${id}&select=jugador_id,jugadores!inner(invitado)&jugadores.invitado=eq.true`);
             for (const v of invitados) {
               const otros = await api(`track_roster?jugador_id=eq.${v.jugador_id}&torneo_id=neq.${id}&select=torneo_id&limit=1`);
-              if (!otros.length) await api(`jugadores?id=eq.${v.jugador_id}`, { method: "DELETE" });
+              if (!otros.length) await api(`jugadores?id=eq.${v.jugador_id}&select=id`, { method: "DELETE" });
             }
             await api(`track_torneos?id=eq.${id}`, { method: "DELETE" });
             location.hash = "";
@@ -1312,7 +1312,7 @@
           if (i === 5) throw new Error("Ya hay un jugador con ese nombre.");
         }
         const apodo = String(d.get("apodo") || "").trim() || nombre.split(" ")[0];
-        const creado = await api("jugadores", { method: "POST", body: JSON.stringify({
+        const creado = await api("jugadores?select=id", { method: "POST", body: JSON.stringify({
           slug, nombre, apodo, foto: `${slug}.webp`, nacionalidad: "Uruguaya", dato: "", activo: false, invitado: true, rol: "jugador",
         }) });
         await api("track_roster", { method: "POST", body: JSON.stringify({ torneo_id: +form.dataset.torneo, jugador_id: creado[0].id, juega: true }) });
