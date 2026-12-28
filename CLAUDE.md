@@ -43,6 +43,8 @@ HTML, CSS y JavaScript sin frameworks ni dependencias, publicado en GitHub Pages
 - Comentarios y nombres en español, como el resto del código.
 - Fechas y horarios en hora de Uruguay (America/Montevideo, UTC−3 todo el año).
 - Base de datos: toda tabla nueva con RLS. Los visitantes sin sesión (`anon`) solo ven columnas públicas.
+  Los jugadores con sesión tampoco leen los datos privados de `jugadores` (cédula, contacto, etc.): salen de
+  `ficha_plantel()`, solo para admins. Una columna nueva en `jugadores` necesita su `grant select (columna)` para verse.
   Para dar acceso limitado se usan funciones `security definer` (revocar `execute` a `public` y `anon`
   si son solo para jugadores con cuenta). Admin = `public.es_admin()`.
 - El deploy agrega `?v=<commit>` a los CSS/JS enlazados en el HTML. Los scripts que carga `datos.js`

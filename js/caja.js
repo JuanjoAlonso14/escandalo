@@ -391,7 +391,7 @@
       const cuerpo = { caja_exento: exento, caja_desde: exento || Number(v) <= MESES[0].n ? null : `${ANIO}-${String(v).padStart(2, "0")}-01` };
       const boton = f.querySelector('[type="submit"]'); boton.disabled = true;
       try {
-        const r = await pedir(`jugadores?id=eq.${j.id}`, { method: "PATCH", body: JSON.stringify(cuerpo) });
+        const r = await pedir(`jugadores?id=eq.${j.id}&select=id`, { method: "PATCH", body: JSON.stringify(cuerpo) });
         if (!r.ok) throw new Error(`No se pudo guardar (error ${r.status}).`);
         m.remove(); await cargar();
       } catch (er) { err.textContent = er.message; boton.disabled = false; }
