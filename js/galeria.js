@@ -22,8 +22,9 @@ function pintar() {
   $("#n-videos").textContent = videos.length ? `(${videos.length})` : "";
   $("#vslider").scrollLeft = 0;
 }
+// Cada torneo abierto desde la lista queda en el historial: "atrás" vuelve a la lista y no sale de la galería
 function abrirTorneo(id) {
-  const t = GALERIA_TORNEOS.find((x) => x.id === id); if (!t) return volver();
+  const t = GALERIA_TORNEOS.find((x) => x.id === id); if (!t) return verLista();
   torneo = id; filtro = "todo";
   const items = GALERIA.filter((g) => (g.torneo || "primavera") === id);
   document.querySelectorAll(".chip[data-f]").forEach((c) => {
@@ -35,14 +36,18 @@ function abrirTorneo(id) {
   $("#t-sub").innerHTML = `${escHtml(t.lugar)} · ${escHtml(t.fecha)}${t.logro ? " · " + conIconos(t.logro) : ""}`;
   $("#t-resumen").href = "/torneo#" + id;
   $("#torneos-view").hidden = true; $("#torneo-view").hidden = false;
-  history.replaceState(null, "", "#" + id);
   pintar(); scrollTo(0, 0);
 }
-function volver() {
+function verLista() {
   torneo = null;
   $("#torneo-view").hidden = true; $("#torneos-view").hidden = false;
+}
+function volver() {
+  if (history.state?.desdeLista) return history.back();   // popstate muestra la lista
+  verLista();
   history.replaceState(null, "", location.pathname);
 }
+addEventListener("popstate", () => { cerrar(); abrirTorneo(location.hash.slice(1)); });
 // "23 fotos · 68 videos" (sin la parte que da cero)
 const cantidades = (items) => [["foto", "fotos"], ["video", "videos"]]
   .map(([tipo, txt]) => [items.filter((g) => g.tipo === tipo).length, txt]).filter(([n]) => n).map(([n, txt]) => `${n} ${txt}`).join(" · ");
@@ -52,7 +57,10 @@ $("#tcards").innerHTML = GALERIA_TORNEOS.map((t) => {
     <div><b>${escHtml(t.nombre)}</b><small>${escHtml(t.lugar)} · ${escHtml(t.fecha)}</small>
     <small>${cantidades(n)}</small></div></button>`;
 }).join("");
-$("#tcards").addEventListener("click", (e) => { const c = e.target.closest(".tcard"); if (c) abrirTorneo(c.dataset.t); });
+$("#tcards").addEventListener("click", (e) => { const c = e.target.closest(".tcard"); if (!c) return;
+  history.pushState({ desdeLista: true }, "", "#" + c.dataset.t);
+  abrirTorneo(c.dataset.t);
+});
 $("#back").onclick = volver;
 $("#filters").addEventListener("click", (e) => {
   const b = e.target.closest(".chip"); if (!b) return;

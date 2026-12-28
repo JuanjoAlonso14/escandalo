@@ -19,6 +19,8 @@
       const r = await fetch(`${SUPABASE.url}/auth/v1/token?grant_type=refresh_token`, {
         method: "POST", headers: { apikey: SUPABASE.key, "Content-Type": "application/json" },
         body: JSON.stringify({ refresh_token: s.refresh_token }), signal: AbortSignal.timeout(5000) });
+      // Falla pasajera del servidor (caído o con demasiados pedidos): no se cierra la sesión, se reintenta la próxima
+      if (r.status >= 500 || r.status === 429 || r.status === 408) return s.access_token;
       const d = await r.json();
       if (!r.ok || !d.access_token) { borrar(); return null; }       // la sesión ya no sirve
       guardar({ ...s, access_token: d.access_token, refresh_token: d.refresh_token, expires_at: d.expires_at });
@@ -32,6 +34,7 @@
     try {
       const r = await fetch(`${SUPABASE.url}/rest/v1/perfiles?select=rol,jugadores(rol)&id=eq.${idDelToken(t)}`,
         { headers: { apikey: SUPABASE.key, Authorization: `Bearer ${t}` }, signal: AbortSignal.timeout(5000) });
+      if (!r.ok) throw new Error("HTTP " + r.status);   // no se pudo preguntar: queda el último rol conocido
       const f = await r.json();
       const fila = Array.isArray(f) && f[0];
       const anidado = fila && fila.jugadores;

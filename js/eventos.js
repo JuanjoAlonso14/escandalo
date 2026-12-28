@@ -9,6 +9,10 @@
   let cola = [];
   let timer = null;
   let mandando = false;
+  // Si un envío falla se espera cada vez más antes de reintentar (hasta 5 minutos) y a los 5 intentos se descarta
+  const FALLOS_MAX = 5;
+  let fallos = 0;
+  const espera = () => Math.min(FLUSH_MS * 2 ** fallos, 300000);
 
   const PAGINAS = {
     "/": "inicio",
@@ -171,8 +175,9 @@
       type: type,
       value: value == null || value === "" ? null : String(value).slice(0, MAX_VALUE),
     });
-    if (cola.length >= COLA_MAX) flush(true);
-    else if (!timer) timer = setTimeout(() => flush(false), FLUSH_MS);
+    if (cola.length > COLA_MAX * 2) cola.shift();
+    if (cola.length >= COLA_MAX && !fallos) flush(true);
+    else if (!timer) timer = setTimeout(() => flush(false), espera());
   }
 
   async function flush(forzar) {
@@ -184,7 +189,7 @@
       // RLS: solo JWT del jugador (no anon key / sendBeacon sin Authorization)
       let t = null;
       try { t = typeof Sesion !== "undefined" && Sesion.token ? await Sesion.token() : null; } catch (e) {}
-      if (!t) throw new Error("sin sesión");
+      if (!t) throw Object.assign(new Error("sin sesión"), { definitivo: true });
       const headers = { apikey: SUPABASE.key, Authorization: `Bearer ${t}`, "Content-Type": "application/json", Prefer: "return=minimal" };
       const r = await fetch(`${SUPABASE.url}/rest/v1/event`, {
         method: "POST",
@@ -193,13 +198,16 @@
         keepalive: !!forzar,
         signal: forzar ? undefined : AbortSignal.timeout(8000),
       });
-      if (!r.ok) throw new Error("HTTP " + r.status);
+      // 4xx: la base lo rechazó y lo va a volver a rechazar (salvo demora o demasiados pedidos)
+      if (!r.ok) throw Object.assign(new Error("HTTP " + r.status), { definitivo: r.status < 500 && r.status !== 408 && r.status !== 429 });
+      fallos = 0;
     } catch (e) {
-      cola = lote.concat(cola).slice(0, COLA_MAX * 2);
+      fallos++;
+      if (!e.definitivo && fallos <= FALLOS_MAX) cola = lote.concat(cola).slice(0, COLA_MAX * 2);
       console.warn("eventos:", e.message || e);
     } finally {
       mandando = false;
-      if (cola.length) timer = setTimeout(() => flush(false), FLUSH_MS);
+      if (cola.length && !timer) timer = setTimeout(() => flush(false), espera());
     }
   }
 

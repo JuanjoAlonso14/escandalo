@@ -17,6 +17,8 @@ const torneos = TORNEOS.map((t) => ({ ...t, d: toDate(t.desde), h: toDate(t.hast
 const rango = (t) => t.d.getDate() === t.h.getDate() && t.d.getMonth() === t.h.getMonth()
   ? `${t.d.getDate()} ${MESES[t.d.getMonth()]}` : `${t.d.getDate()} ${MESES[t.d.getMonth()]} – ${t.h.getDate()} ${MESES[t.h.getMonth()]}`;
 const pasado = (t) => new Date(t.h.getTime() + 864e5) < hoy;
+const enCurso = (t) => t.d <= hoy && !pasado(t);
+const faltan = (t) => { const n = Math.ceil((t.d - hoy) / 864e5); return n === 1 ? "Falta 1 día para que empiece." : `Faltan ${n} días para que empiece.`; };
 // Calendario mensual
 const NOMBRES = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
 const DIAS_ENTRENO = TEAM.entrenamientos.map((e) => ["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"].indexOf(e.dia));
@@ -53,12 +55,12 @@ function abrirDia(iso) {
   const entrenos = t ? [] : TEAM.entrenamientos.filter((e) => e.dia === DIAS_LARGOS[f.getDay()]);
   let html = `<div class="dia-cab"><h4>${DIAS_LARGOS[f.getDay()]} ${f.getDate()} de ${NOMBRES[f.getMonth()].toLowerCase()}</h4>
     <button class="dia-x" aria-label="Cerrar">${ico("cerrar")}</button></div>`;
-  if (t) html += `<div class="dia-bloque ${pasado(t) ? "jugado" : "proximo"}">
-      <span class="dia-tag">${pasado(t) ? "Torneo jugado" : "Torneo próximo"}</span>
+  if (t) html += `<div class="dia-bloque ${pasado(t) ? "jugado" : enCurso(t) ? "curso" : "proximo"}">
+      <span class="dia-tag">${pasado(t) ? "Torneo jugado" : enCurso(t) ? "Torneo en curso" : "Torneo próximo"}</span>
       <b>${escHtml(t.nombre)}</b>
       <p>${ico("calendario")} ${escHtml(rango(t))} &nbsp;·&nbsp; ${ico("pin")} ${escHtml(t.lugar)}</p>
       ${t.logro && pasado(t) ? `<p class="dia-logro">${conIconos(t.logro)}</p>` : ""}
-      ${!pasado(t) && f >= hoy ? `<p>Faltan ${Math.ceil((t.d - hoy) / 864e5)} días para que empiece.</p>` : ""}
+      ${t.d > hoy ? `<p>${faltan(t)}</p>` : ""}
       <a class="btn ghost dia-mapa" href="/torneo#${escHtml(t.id)}">Ver torneo →</a>
     </div>`;
   if (partidos.length) html += `<div class="dia-bloque">
@@ -98,7 +100,7 @@ pintarMes();
 $("#fixture").innerHTML = torneos.map((t) =>
   `<a class="row ${pasado(t) ? "win" : ""}" href="/torneo#${escHtml(t.id)}"><div class="date">${t.d.getDate()}<small>${MESES[t.d.getMonth()]}</small></div>
     <div class="info"><b>${escHtml(t.nombre)}</b><small>${escHtml(rango(t))} · ${escHtml(t.lugar)}</small></div>
-    <div class="score small">${pasado(t) ? (t.logro ? conIconos(t.logro) : "Jugado") : "Próximo"}</div></a>`).join("");
+    <div class="score small">${pasado(t) ? (t.logro ? conIconos(t.logro) : "Jugado") : enCurso(t) ? "En curso" : "Próximo"}</div></a>`).join("");
 
 // Resultados
 $("#results").innerHTML = RESULTADOS.map((r) => {

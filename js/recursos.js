@@ -38,12 +38,6 @@
     { grupo: "practicas", titulo: "Semana 9 · práctica 2", archivo: "semana-09-practica-2.pdf" },
   ];
 
-  const burger = document.querySelector("#burger"), menu = document.querySelector("#menu");
-  if (burger && menu) {
-    burger.onclick = () => menu.classList.toggle("open");
-    menu.addEventListener("click", () => menu.classList.remove("open"));
-  }
-
   function pintar() {
     raiz.innerHTML = `
       <div class="adm-cab">

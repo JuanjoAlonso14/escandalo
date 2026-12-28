@@ -86,7 +86,7 @@
               </tr></thead>
               <tbody>${jugadores.map((j) => `
                 <tr class="${j.activo ? "" : "inactivo"}" data-id="${j.id}">
-                  <td><div class="adm-quien"><img src="assets/jugadores/${esc(j.foto)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><b>${esc(j.nombre)}</b></div></td>
+                  <td><div class="adm-quien"><img src="assets/jugadores/${esc(j.foto)}" alt="" loading="lazy" data-foto><b>${esc(j.nombre)}</b></div></td>
                   <td>${celda(j.sexo)}</td>
                   <td>${j.numero ?? "–"}</td>
                   <td>${celda(j.nacionalidad)}</td>
@@ -188,6 +188,7 @@
     const m = abrirModal(`
       <div class="quiz-top"><span>Eliminar jugador</span><button class="quiz-x" data-cerrar aria-label="Cerrar">${ico("cerrar")}</button></div>
       <p class="adm-confirma">¿Eliminar a <b>${esc(j.nombre)}</b>? Se borra de la base y deja de aparecer en el sitio. No se puede deshacer.</p>
+      <p class="adm-confirma"><b>También se borra todo su historial:</b> asistencia a prácticas, aportes a la caja (cambia el saldo), jugadas del trackeo y puntajes. Si solo querés que no aparezca en el sitio, cancelá y apagá “Visible” en la tabla.</p>
       <small class="adm-error"></small>
       <div class="adm-botones"><button class="btn ghost" data-cerrar>Cancelar</button><button class="btn peligro" data-ok>Eliminar</button></div>`);
     m.querySelector("[data-ok]").addEventListener("click", async (e) => {
@@ -281,7 +282,7 @@
           <span class="asi-rapido"><button type="button" data-todos="fue">Todos fueron</button><button type="button" data-todos="falto">Nadie</button></span></div>
         <div class="asi-chips">${lista.map((j) => `
           <button type="button" class="asi-chip" data-id="${j.id}" data-estado="${estado(j)}">
-            <img src="assets/jugadores/${esc(j.foto)}" alt="" onerror="this.style.visibility='hidden'">
+            <img src="assets/jugadores/${esc(j.foto)}" alt="" data-foto>
             <span><b>${esc(j.apodo)}</b><small>${ESTADOS[estado(j)].txt}</small></span></button>`).join("")}</div>
         <p class="asi-cuenta" aria-live="polite"></p>
         <small class="adm-error" aria-live="polite"></small>
