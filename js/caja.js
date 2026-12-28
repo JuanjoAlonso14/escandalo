@@ -1,10 +1,21 @@
 // Caja del equipo: balance, ingresos (aportes) y egresos. Lectura para cualquiera con sesión; escritura solo admin.
 (() => {
-  const ANIO = 2026;
-  const MESES = [
-    { n: 5, nom: "Mayo" }, { n: 6, nom: "Junio" }, { n: 7, nom: "Julio" }, { n: 8, nom: "Agosto" },
-    { n: 9, nom: "Septiembre" }, { n: 10, nom: "Octubre" }, { n: 11, nom: "Noviembre" }, { n: 12, nom: "Diciembre" },
-  ];
+  // La caja arrancó en mayo de 2026. Cada año nuevo aparece solo; los anteriores se eligen con los botones de arriba.
+  const INICIO = "2026-05";
+  const TODOS_LOS_MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"]
+    .map((nom, i) => ({ n: i + 1, nom }));
+  const claveMes = (anio, n) => `${anio}-${String(n).padStart(2, "0")}`;
+  const mesesDe = (anio) => TODOS_LOS_MESES.filter((m) => claveMes(anio, m.n) >= INICIO);
+  // Año y mes de hoy en Uruguay
+  const hoyUy = () => {
+    const [anio, mes] = new Date().toLocaleDateString("en-CA", { timeZone: "America/Montevideo" }).split("-").map(Number);
+    return { anio, mes };
+  };
+  const anios = () => {
+    const primero = Number(INICIO.slice(0, 4)), ultimo = Math.max(primero, hoyUy().anio);
+    return Array.from({ length: ultimo - primero + 1 }, (_, i) => primero + i);
+  };
+  let ANIO = anios().pop(), MESES = mesesDe(ANIO);   // año que se está mirando
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const plata = (n) => {
     const v = Number(n) || 0;
@@ -27,6 +38,7 @@
 
   const vacio = (t) => (raiz.innerHTML = `<p class="adm-vacio">${t}</p>`);
   let esAdmin = false, jugadores = [], ingresos = [], egresos = [];
+  let previos = { ingresos: [], egresos: [] };   // movimientos de los años anteriores al que se mira (para el saldo)
 
   async function pedir(ruta, opciones = {}) {
     const r = await fetch(`${SUPABASE.url}/rest/v1/${ruta}`, {
@@ -78,8 +90,8 @@
     return a < ANIO ? 1 : a > ANIO ? 13 : m;
   }
   function mesVencido(n) {
-    const h = new Date();
-    return h.getFullYear() > ANIO || (h.getFullYear() === ANIO && n <= h.getMonth() + 1);
+    const h = hoyUy();
+    return claveMes(ANIO, n) <= claveMes(h.anio, h.mes);
   }
   // Meses sin aporte para nadie: en diciembre y enero no se paga cancha (receso de verano)
   const MESES_SIN_APORTE = [12, 1];
@@ -93,16 +105,28 @@
     if (!mesVencido(n)) return "futuro";
     return "debe";
   }
-  const textoDesde = (j) => j.caja_exento ? "No aporta"
-    : !j.caja_desde || desdeMes(j) <= MESES[0].n ? `Desde ${NOMBRE_MES[MESES[0].n]}` : `Desde ${NOMBRE_MES[desdeMes(j)] || "el año que viene"}`;
+  // Primer mes en que aporta ("2026-07"); nunca antes de que arrancara la caja
+  const claveDesde = (j) => { const c = String(j.caja_desde || "").slice(0, 7); return c > INICIO ? c : INICIO; };
+  function textoDesde(j) {
+    if (j.caja_exento) return "No aporta";
+    const [a, m] = claveDesde(j).split("-").map(Number);
+    return `Desde ${NOMBRE_MES[m]}${a === ANIO ? "" : ` de ${a}`}`;
+  }
   // Aporte de referencia de cada mes: el monto más común entre los que pagaron (si nadie pagó, el del mes anterior)
+  function montoComun(lista) {
+    const cuenta = {};
+    lista.filter((x) => x.jugador_id && Number(x.monto) > 0).forEach((x) => { cuenta[Number(x.monto)] = (cuenta[Number(x.monto)] || 0) + 1; });
+    const mas = Object.entries(cuenta).sort((a, b) => b[1] - a[1] || b[0] - a[0])[0];
+    return mas ? Number(mas[0]) : 0;
+  }
   function aporteReferencia() {
-    const ref = {}; let ultimo = 0;
+    const ref = {};
+    // Al empezar el año se usa el aporte del último mes pago del año anterior
+    const pagos = previos.ingresos.filter((x) => x.jugador_id && Number(x.monto) > 0);
+    const ultimoMes = pagos.map((x) => claveMes(x.anio, x.mes)).sort().pop();
+    let ultimo = montoComun(pagos.filter((x) => claveMes(x.anio, x.mes) === ultimoMes));
     for (const m of MESES) {
-      const cuenta = {};
-      ingresos.filter((x) => x.mes === m.n && x.jugador_id && Number(x.monto) > 0).forEach((x) => { cuenta[Number(x.monto)] = (cuenta[Number(x.monto)] || 0) + 1; });
-      const mas = Object.entries(cuenta).sort((a, b) => b[1] - a[1] || b[0] - a[0])[0];
-      ultimo = mas ? Number(mas[0]) : ultimo;
+      ultimo = montoComun(ingresos.filter((x) => x.mes === m.n)) || ultimo;
       ref[m.n] = ultimo;
     }
     return ref;
@@ -121,17 +145,14 @@
     const ingPorMes = MESES.map((m) => sumaMes(ingresos, m.n));
     const egrPorMes = MESES.map((m) => sumaMes(egresos, m.n));
     const balPorMes = ingPorMes.map((ing, i) => ing - egrPorMes[i]);
-    let saldo = 0;
-    const saldoAcum = balPorMes.map((b, i) => {
-      if (ingPorMes[i] || egrPorMes[i]) saldo += b;
-      return (ingPorMes[i] || egrPorMes[i]) ? saldo : null;
-    });
-    const saldoFinal = saldoAcum.filter((x) => x != null).pop();
+    const suma = (lista) => lista.reduce((s, x) => s + Number(x.monto), 0);
+    const hayPrevios = previos.ingresos.length || previos.egresos.length;
+    const saldoPrevio = suma(previos.ingresos) - suma(previos.egresos);
+    const saldoFinal = hayPrevios || ingresos.length || egresos.length ? saldoPrevio + balPorMes.reduce((s, b) => s + b, 0) : null;
 
     const yoId = Number((Sesion.actual() || {}).jugador_id);
-    const hoy = new Date();
-    const mesHoy = hoy.getMonth() + 1;
-    const anioHoy = hoy.getFullYear();
+    const { anio: anioHoy, mes: mesHoy } = hoyUy();
+    const lista = anios();
     const mesPlanilla = anioHoy === ANIO ? MESES.find((m) => m.n === mesHoy) : null;
     // Aviso del mes en curso: solo si ese mes me toca aportar (no en receso, ni antes de entrar, ni si no aporto)
     const yoJug = jugadores.find((j) => j.id === yoId);
@@ -178,12 +199,14 @@
     raiz.innerHTML = `
       <div class="adm-cab">
         <div><h1 class="title">Caja del <span>equipo</span></h1>
-          <p class="caja-sub">${ANIO} · mayo a diciembre${esAdmin ? " · podés cargar aportes y egresos" : ""}</p></div>
+          <p class="caja-sub">${ANIO} · ${NOMBRE_MES[MESES[0].n]} a diciembre${esAdmin ? " · podés cargar aportes y egresos" : ""}</p></div>
         ${esAdmin ? `<div class="caja-acciones">
           <button class="btn" data-nuevo-aporte>${ico("mas")} Cargar aporte</button>
           <button class="btn ghost" data-nuevo-egreso>${ico("mas")} Cargar egreso</button>
         </div>` : ""}
       </div>
+      ${lista.length > 1 ? `<div class="asi-meses-sel" role="group" aria-label="Elegir año"><span>Año:</span>${lista.map((a) =>
+        `<button type="button" class="chip${a === ANIO ? " on" : ""}" data-anio="${a}" aria-pressed="${a === ANIO}">${a}</button>`).join("")}</div>` : ""}
       ${avisoMio}
 
       <h2 class="grupo-ult">Balance</h2>
@@ -195,7 +218,7 @@
           <tr class="caja-resaltar"><th class="caja-nom">Balance</th>${balPorMes.map((n, i) => `<td class="caja-num ${clsBal(n)}">${(ingPorMes[i] || egrPorMes[i]) ? plata(n) : ""}</td>`).join("")}</tr>
         </tbody>
       </table></div></div>
-      <p class="caja-saldo">Saldo de caja: <b class="${clsBal(saldoFinal ?? 0)}">${saldoFinal == null ? "—" : plata(saldoFinal)}</b></p>
+      <p class="caja-saldo">Saldo de caja${ANIO < anioHoy ? ` al cierre de ${ANIO}` : ""}: <b class="${clsBal(saldoFinal ?? 0)}">${saldoFinal == null ? "—" : plata(saldoFinal)}</b>${hayPrevios ? ` · incluye ${plata(saldoPrevio)} que venían de ${ANIO - 1}` : ""}</p>
 
       <div class="caja-tit">
         <h2 class="grupo-ult">Ingresos</h2>
@@ -290,6 +313,8 @@
     window.matchMedia("(max-width: 800px)").addEventListener("change", fijarMeses);
   }
 
+  // Con más de un año para elegir, el formulario aclara en cuál se está cargando
+  const textoMesForm = () => (anios().length > 1 ? `Mes de ${ANIO}` : "Mes");
   function formAporte({ id, invitado, mes, monto } = {}) {
     const optsJug = jugadores.map((j) => `<option value="${j.id}" ${j.id === Number(id) ? "selected" : ""}>${esc(j.nombre)}</option>`).join("");
     const optsMes = MESES.map((m) => `<option value="${m.n}" ${m.n === Number(mes) ? "selected" : ""}>${m.nom}</option>`).join("");
@@ -306,7 +331,7 @@
         <label data-campo="jugador">Jugador<select name="jugador_id"><option value="">Elegí…</option>${optsJug}</select></label>
         <label data-campo="invitado" hidden>Nombre del invitado<input name="invitado" value="${esc(invitado || "")}" placeholder="Ej: Tonga"></label>
         <div class="adm-fila">
-          <label>Mes<select name="mes">${optsMes}</select></label>
+          <label>${textoMesForm()}<select name="mes">${optsMes}</select></label>
           <label>Monto<input name="monto" type="number" min="0" step="1" value="${monto || ""}" placeholder="300"></label>
         </div>
         <p class="caja-ayuda">Dejá el monto en 0 para borrar ese aporte.</p>
@@ -349,7 +374,7 @@
         <label>Concepto<input name="concepto" value="${esc(concepto || "Cancha")}" placeholder="Ej: Cancha" list="caja-conceptos"></label>
         <datalist id="caja-conceptos">${[...new Set(egresos.map((x) => x.concepto))].map((c) => `<option value="${esc(c)}">`).join("")}</datalist>
         <div class="adm-fila">
-          <label>Mes<select name="mes">${optsMes}</select></label>
+          <label>${textoMesForm()}<select name="mes">${optsMes}</select></label>
           <label>Monto<input name="monto" type="number" min="0" step="1" value="${monto || ""}" placeholder="5000"></label>
         </div>
         <p class="caja-ayuda">Dejá el monto en 0 para borrar ese egreso.</p>
@@ -372,8 +397,12 @@
 
   // ---- Desde cuándo aporta (solo admin) ----
   function formDesde(j) {
-    const actual = j.caja_exento ? "exento" : String(desdeMes(j) <= MESES[0].n ? MESES[0].n : desdeMes(j));
-    const opts = MESES.map((m) => `<option value="${m.n}" ${String(m.n) === actual ? "selected" : ""}>${m.n === MESES[0].n ? `Desde ${m.nom.toLowerCase()} (desde que arrancó la caja)` : `Desde ${m.nom.toLowerCase()}`}</option>`).join("");
+    const actual = j.caja_exento ? "exento" : claveDesde(j);
+    const lista = anios();
+    const opts = lista.flatMap((a) => mesesDe(a).map((m) => {
+      const v = claveMes(a, m.n);
+      return `<option value="${v}" ${v === actual ? "selected" : ""}>Desde ${m.nom.toLowerCase()}${lista.length > 1 ? ` de ${a}` : ""}${v === INICIO ? " (desde que arrancó la caja)" : ""}</option>`;
+    })).join("");
     const m = abrirModal(`
       <div class="quiz-top"><span>${esc(j.nombre)}</span><button class="quiz-x" data-cerrar aria-label="Cerrar">${ico("cerrar")}</button></div>
       <form class="adm-form" novalidate>
@@ -388,7 +417,7 @@
     f.addEventListener("submit", async (e) => {
       e.preventDefault(); err.textContent = "";
       const v = f.desde.value, exento = v === "exento";
-      const cuerpo = { caja_exento: exento, caja_desde: exento || Number(v) <= MESES[0].n ? null : `${ANIO}-${String(v).padStart(2, "0")}-01` };
+      const cuerpo = { caja_exento: exento, caja_desde: exento || v === INICIO ? null : `${v}-01` };
       const boton = f.querySelector('[type="submit"]'); boton.disabled = true;
       try {
         const r = await pedir(`jugadores?id=eq.${j.id}`, { method: "PATCH", body: JSON.stringify(cuerpo) });
@@ -509,6 +538,11 @@
   raiz.addEventListener("click", (e) => {
     const exp = e.target.closest("[data-exportar]");
     if (exp && esAdmin) return exp.dataset.exportar === "csv" ? exportarCsv() : exportarPdf();
+    const anio = e.target.closest("[data-anio]");
+    if (anio) {
+      if (Number(anio.dataset.anio) !== ANIO) cargar(Number(anio.dataset.anio)).catch((er) => vacio(`No se pudo cargar la caja: ${esc(er.message)}`));
+      return;
+    }
     const nom = e.target.closest("[data-desde]");
     if (nom && esAdmin) { const j = jugadores.find((x) => x.id === Number(nom.dataset.desde)); if (j) formDesde(j); return; }
     if (e.target.closest("[data-nuevo-aporte]")) return formAporte({});
@@ -528,16 +562,31 @@
     }
   });
 
-  async function cargar() {
-    const [rJ, rI, rE] = await Promise.all([
-      pedir("jugadores?select=id,slug,nombre,apodo,activo,caja_desde,caja_exento&activo=eq.true&order=nombre.asc"),
-      pedir(`caja_ingresos?select=*&anio=eq.${ANIO}&order=mes.asc`),
-      pedir(`caja_egresos?select=*&anio=eq.${ANIO}&order=mes.asc`),
+  // La base devuelve de a 1000 filas como máximo: se piden todas las páginas
+  async function pedirTodo(ruta) {
+    const todo = [];
+    for (let desde = 0; ; desde += 1000) {
+      const r = await pedir(`${ruta}&limit=1000&offset=${desde}`);
+      if (!r.ok) throw new Error("No se pudo leer la caja.");
+      const parte = await r.json();
+      todo.push(...parte);
+      if (parte.length < 1000) return todo;
+    }
+  }
+  let pedido = 0;
+  async function cargar(anio = ANIO) {
+    const este = ++pedido;
+    const [js, ing, egr, ingAntes, egrAntes] = await Promise.all([
+      pedirTodo("jugadores?select=id,slug,nombre,apodo,activo,caja_desde,caja_exento&activo=eq.true&order=nombre.asc,id.asc"),
+      pedirTodo(`caja_ingresos?select=*&anio=eq.${anio}&order=mes.asc,id.asc`),
+      pedirTodo(`caja_egresos?select=*&anio=eq.${anio}&order=mes.asc,id.asc`),
+      pedirTodo(`caja_ingresos?select=anio,mes,monto,jugador_id&anio=lt.${anio}&order=id.asc`),
+      pedirTodo(`caja_egresos?select=monto&anio=lt.${anio}&order=id.asc`),
     ]);
-    if (!rJ.ok || !rI.ok || !rE.ok) throw new Error("No se pudo leer la caja.");
-    jugadores = await rJ.json();
-    ingresos = await rI.json();
-    egresos = await rE.json();
+    if (este !== pedido) return;   // mientras cargaba se eligió otro año
+    ANIO = anio; MESES = mesesDe(anio);
+    jugadores = js; ingresos = ing; egresos = egr;
+    previos = { ingresos: ingAntes, egresos: egrAntes };
     pintar();
   }
 
