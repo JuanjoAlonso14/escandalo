@@ -28,7 +28,7 @@ window.TRADUCCION_EN = (() => {
     "Elegí una contraseña distinta a la actual.": "Choose a password different from your current one.",
     "No se pudo cambiar la contraseña.": "Couldn't change the password.",
     "Hoy es tu día": "Today's your day", "¡Gracias!": "Thanks!",
-    "¡Felices fiestas!": "Happy holidays!",
+    "¡Felices fiestas!": "Happy holidays!", "Arrancó el año": "The new year is here", "¡Salud!": "Cheers!",
     "Todo Escándalo te desea un año lleno de goles, layouts y buenos puntos.": "All of Escándalo wishes you a year full of goals, layouts and great points.",
 
     // Inicio

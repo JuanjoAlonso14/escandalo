@@ -32,6 +32,7 @@ HTML, CSS y JavaScript sin frameworks ni dependencias, publicado en GitHub Pages
   `js/idioma-en.js`. **Todo texto visible nuevo en español necesita su traducción en `js/idioma-en.js`.**
   Las páginas internas (caja, asistencia, trackeo, admin) quedan en español.
 - `js/fiestas.js`: temática navideña del 8 de diciembre al 10 de enero (`?fiestas=1` para verla fuera de fecha).
+  El 1.º de enero suma un festejo que salta una sola vez por dispositivo (`?anionuevo=1` para verlo cuando sea).
 - App instalable: `manifest.webmanifest`, `sw.js` (primero la red, sin conexión la última copia), `js/app.js`.
 - `supabase/migrations/`: cambios de la base, uno por archivo, con nombre `AAAAMMDDHHMMSS_descripcion.sql`.
 
